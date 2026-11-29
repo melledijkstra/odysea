@@ -15,3 +15,6 @@ coverage/
 # rollup visualizer file
 stats.html
 stats-*.html
+
+# Personal direnv config (see .envrc.sample)
+.envrc
