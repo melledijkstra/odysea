@@ -18,3 +18,7 @@ apps/scraper/storage
 
 # ignore files managed by bruno
 bruno/
+
+# Installed third-party agent skills
+.agents/
+skills-lock.json
