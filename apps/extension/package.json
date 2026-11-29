@@ -1,6 +1,6 @@
 {
   "name": "@odysea/extension",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Productivity homepage with productivity tools integrated",
   "type": "module",
   "private": true,
