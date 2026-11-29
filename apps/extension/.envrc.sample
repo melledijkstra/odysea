@@ -1,0 +1,4 @@
+# Copy to .envrc and run `direnv allow` to load .env automatically.
+# Optional: if you keep an encrypted dotenv file (SOPS + age), use instead:
+#   eval "$(sops decrypt --output-type dotenv .env.enc | direnv dotenv bash /dev/stdin)"
+dotenv_if_exists .env
