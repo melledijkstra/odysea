@@ -13,7 +13,6 @@ const config: StorybookConfig = {
     config.resolve.alias = {
       ...config.resolve.alias,
       '@/svelte': path.resolve(__dirname, '../src/svelte'),
-      '@/react': path.resolve(__dirname, '../src/react'),
       '@': path.resolve(__dirname, '../src'),
     }
     return config

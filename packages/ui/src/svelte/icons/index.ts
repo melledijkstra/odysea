@@ -1,0 +1,6 @@
+export { default as IconGithub } from './IconGithub.svelte'
+export { default as IconGoogle } from './IconGoogle.svelte'
+export { default as IconGoogleHealth } from './IconGoogleHealth.svelte'
+export { default as IconSpotify } from './IconSpotify.svelte'
+export { default as IconUnsplash } from './IconUnsplash.svelte'
+export type { BrandIconProps } from './types.ts'

@@ -25,13 +25,7 @@
   }: AccordionProps = $props()
 </script>
 
-<Accordion.Root
-  bind:ref
-  bind:value
-  class={['w-full', className]}
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  {...props as any}
->
+{#snippet accordionItems()}
   {#each items as item (item.id)}
     <Accordion.Item
       value={item.id}
@@ -77,4 +71,34 @@
       </Accordion.Content>
     </Accordion.Item>
   {/each}
-</Accordion.Root>
+{/snippet}
+
+{#if props.type === 'multiple'}
+  <Accordion.Root
+    bind:ref
+    bind:value={
+      () => (Array.isArray(value) ? value : undefined),
+      (v) => {
+        value = v
+      }
+    }
+    class={['w-full', className]}
+    {...props}
+  >
+    {@render accordionItems()}
+  </Accordion.Root>
+{:else}
+  <Accordion.Root
+    bind:ref
+    bind:value={
+      () => (typeof value === 'string' ? value : undefined),
+      (v) => {
+        value = v
+      }
+    }
+    class={['w-full', className]}
+    {...props}
+  >
+    {@render accordionItems()}
+  </Accordion.Root>
+{/if}

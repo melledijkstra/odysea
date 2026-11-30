@@ -15,3 +15,6 @@ export const Tracker = {
     Item: ActionItem,
   },
 }
+
+export type { TrackerProps } from './Tracker.svelte'
+export type { TrackerActionProps } from './TrackerActionItem.svelte'
