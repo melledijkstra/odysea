@@ -7,9 +7,8 @@ export default defineConfig({
   plugins: [svelte(), tailwindcss()],
   resolve: {
     alias: {
+      '@/svelte': path.resolve(import.meta.dirname, './src/svelte'),
       '@': path.resolve(import.meta.dirname, './src'),
-      '@/svelte': path.resolve(import.meta.dirname, '../src/svelte'),
-      '@/react': path.resolve(import.meta.dirname, '../src/react'),
     },
   },
 })

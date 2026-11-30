@@ -1,25 +1,29 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  let hourHand: SVGLineElement | undefined
+  let minuteHand: SVGLineElement | undefined
+  let secondHand: SVGLineElement | undefined
 
-  let hourHand: SVGLineElement
-  let minuteHand: SVGLineElement
-  let secondHand: SVGLineElement
+  $effect(() => {
+    let frameId = 0
 
-  function updateClock() {
-    const now = new Date()
-    const secs = now.getSeconds() + now.getMilliseconds() / 1000
-    const mins = now.getMinutes() + secs / 60
-    const hrs = (now.getHours() % 12) + mins / 60
+    function updateClock() {
+      const now = new Date()
+      const secs = now.getSeconds() + now.getMilliseconds() / 1000
+      const mins = now.getMinutes() + secs / 60
+      const hrs = (now.getHours() % 12) + mins / 60
 
-    hourHand.setAttribute('transform', `rotate(${hrs * 30}, 150, 150)`)
-    minuteHand.setAttribute('transform', `rotate(${mins * 6}, 150, 150)`)
-    secondHand.setAttribute('transform', `rotate(${secs * 6}, 150, 150)`)
+      hourHand?.setAttribute('transform', `rotate(${hrs * 30}, 150, 150)`)
+      minuteHand?.setAttribute('transform', `rotate(${mins * 6}, 150, 150)`)
+      secondHand?.setAttribute('transform', `rotate(${secs * 6}, 150, 150)`)
 
-    requestAnimationFrame(updateClock)
-  }
+      frameId = requestAnimationFrame(updateClock)
+    }
 
-  onMount(() => {
-    requestAnimationFrame(updateClock)
+    frameId = requestAnimationFrame(updateClock)
+
+    return () => {
+      cancelAnimationFrame(frameId)
+    }
   })
 
   // TODO: Incorporate this code and make it controllable via props

@@ -16,14 +16,10 @@
   "exports": {
     "./svelte": "./src/svelte/index.ts",
     "./svelte/*": "./src/svelte/*",
-    "./react": "./src/react/index.ts",
-    "./react/*": "./src/react/*",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "svelte": "^5.47.1"
+    "svelte": "catalog:"
   },
   "dependencies": {
     "@mdi/js": "catalog:",
@@ -38,9 +34,8 @@
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tsconfig/svelte": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "eslint": "catalog:",
+    "jsdom": "^29.1.1",
     "storybook": "catalog:",
     "svelte": "catalog:",
     "svelte-check": "catalog:",
