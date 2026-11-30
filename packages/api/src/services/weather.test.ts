@@ -7,16 +7,12 @@ import {
   REVERSE_GEOCODING_FIXTURE,
   WEATHER_TEST_POSITION,
 } from '../fixtures/weather'
+import { createMockResponse } from '../test-utils'
 
 const API_KEY = 'test-api-key'
 
 function mockFetchResponse<T>(payload: T) {
-  return vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: new Headers({ 'content-type': 'application/json' }),
-    json: () => Promise.resolve(payload),
-  })
+  return vi.fn().mockResolvedValue(createMockResponse({ data: payload }))
 }
 
 describe('WeatherClient (One Call API 4.0)', () => {

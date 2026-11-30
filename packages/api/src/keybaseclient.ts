@@ -1,6 +1,6 @@
 import { BaseClient } from './baseclient'
 
-export class ApiKeyBaseClient extends BaseClient {
+export abstract class ApiKeyBaseClient extends BaseClient {
   protected apiKey: string | (() => string | undefined) | undefined
   protected urlQueryKeyName = 'key'
 
@@ -11,12 +11,6 @@ export class ApiKeyBaseClient extends BaseClient {
     super(baseUrl)
 
     this.apiKey = apiKey
-
-    if (this.constructor === ApiKeyBaseClient) {
-      throw new Error(
-        'ApiKeyBaseClient is abstract and cannot be instantiated directly.'
-      )
-    }
   }
 
   async request<T>(
