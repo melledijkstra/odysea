@@ -13,16 +13,8 @@ import type {
   GithubIssue,
   GithubSearchIssuesResponse,
 } from '../definitions/github'
+import { GITHUB_ISSUE_FIXTURE } from '../fixtures/github'
 import { createMockResponse } from '../test-utils'
-
-const SAMPLE_ISSUE: GithubIssue = {
-  id: 101,
-  number: 42,
-  title: 'Fix weather panel layout',
-  state: 'open',
-  html_url: 'https://github.com/melledijkstra/odysea/issues/42',
-  repository_url: 'https://api.github.com/repos/melledijkstra/odysea',
-}
 
 describe('GithubApiClient', () => {
   let fetchSpy: MockInstance
@@ -49,13 +41,13 @@ describe('GithubApiClient', () => {
         data: {
           total_count: 1,
           incomplete_results: false,
-          items: [SAMPLE_ISSUE],
+          items: [GITHUB_ISSUE_FIXTURE],
         },
       })
     )
 
     const issues = await authClient.searchIssues('is:issue is:open')
-    expect(issues).toEqual([SAMPLE_ISSUE])
+    expect(issues).toEqual([GITHUB_ISSUE_FIXTURE])
     expect(mockAuth.getAuthToken).toHaveBeenCalled()
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://api.github.com/search/issues?q=is%3Aissue+is%3Aopen&per_page=50',
@@ -76,7 +68,7 @@ describe('GithubApiClient', () => {
           data: {
             total_count: 1,
             incomplete_results: false,
-            items: [SAMPLE_ISSUE],
+            items: [GITHUB_ISSUE_FIXTURE],
           },
         })
       )
@@ -85,7 +77,7 @@ describe('GithubApiClient', () => {
         'is:issue is:open assignee:@me',
         25
       )
-      expect(issues).toEqual([SAMPLE_ISSUE])
+      expect(issues).toEqual([GITHUB_ISSUE_FIXTURE])
       expect(fetchSpy).toHaveBeenCalledWith(
         'https://api.github.com/search/issues?q=is%3Aissue+is%3Aopen+assignee%3A%40me&per_page=25',
         expect.objectContaining({
@@ -116,20 +108,20 @@ describe('GithubApiClient', () => {
   describe('updateIssue', () => {
     it('PATCHes issue with payload and returns updated issue', async () => {
       const updatedIssue: GithubIssue = {
-        ...SAMPLE_ISSUE,
+        ...GITHUB_ISSUE_FIXTURE,
         state: 'closed',
         title: 'Updated title',
       }
       fetchSpy.mockResolvedValue(createMockResponse({ data: updatedIssue }))
 
-      const result = await client.updateIssue('melledijkstra', 'odysea', 42, {
+      const result = await client.updateIssue('octocat', 'example-repo', 42, {
         state: 'closed',
         title: 'Updated title',
       })
 
       expect(result).toEqual(updatedIssue)
       expect(fetchSpy).toHaveBeenCalledWith(
-        'https://api.github.com/repos/melledijkstra/odysea/issues/42',
+        'https://api.github.com/repos/octocat/example-repo/issues/42',
         expect.objectContaining({
           method: 'PATCH',
           headers: expect.objectContaining({
@@ -146,7 +138,7 @@ describe('GithubApiClient', () => {
     it('returns undefined when API returns non-OK status', async () => {
       fetchSpy.mockResolvedValue(createMockResponse({ ok: false, status: 404 }))
 
-      const result = await client.updateIssue('melledijkstra', 'odysea', 999, {
+      const result = await client.updateIssue('octocat', 'example-repo', 999, {
         state: 'closed',
       })
       expect(result).toBeUndefined()
@@ -155,7 +147,7 @@ describe('GithubApiClient', () => {
     it('returns undefined on network error', async () => {
       fetchSpy.mockRejectedValue(new Error('Request failed'))
 
-      const result = await client.updateIssue('melledijkstra', 'odysea', 42, {
+      const result = await client.updateIssue('octocat', 'example-repo', 42, {
         title: 'Fail',
       })
       expect(result).toBeUndefined()

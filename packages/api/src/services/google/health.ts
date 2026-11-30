@@ -32,9 +32,6 @@ export class GoogleHealthApiClient extends TokenBaseClient {
       },
       urlParams
     )
-    if (!response) {
-      return undefined
-    }
 
     this.logger.log('Sleep data response:', response)
 

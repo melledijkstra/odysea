@@ -149,7 +149,7 @@ describe('UnsplashClient', () => {
         query: 'mountains',
         collections: ['10', '20'],
         extensionId: 'ext-42',
-        headers: { 'X-Client': 'odysea' },
+        headers: { 'X-Client': 'example-client' },
       })
 
       const result = await client.fetchUnsplashImage()
@@ -162,7 +162,7 @@ describe('UnsplashClient', () => {
       )
       const sentHeaders = new Headers((calledInit as RequestInit).headers)
       expect(sentHeaders.get(EXTENSION_ID_HEADER)).toBe('ext-42')
-      expect(sentHeaders.get('X-Client')).toBe('odysea')
+      expect(sentHeaders.get('X-Client')).toBe('example-client')
       expect(sentHeaders.get('Content-Type')).toBe('application/json')
     })
 

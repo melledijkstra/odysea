@@ -9,8 +9,8 @@ const BASE_URL = 'https://gmail.googleapis.com/gmail/v1'
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]!)
+  for (const byte of bytes) {
+    binary += String.fromCodePoint(byte)
   }
   return btoa(binary)
 }
@@ -20,10 +20,14 @@ function utf8ToBase64(input: string): string {
 }
 
 function utf8ToBase64Url(input: string): string {
-  return utf8ToBase64(input)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+  const base64Url = utf8ToBase64(input)
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+  let end = base64Url.length
+  while (end > 0 && base64Url.codePointAt(end - 1) === 61) {
+    end--
+  }
+  return base64Url.slice(0, end)
 }
 
 function sanitizeHeaderValue(value: string): string {
@@ -57,9 +61,11 @@ export function encodeMimeMessage(options: SendEmailOptions): string {
   if (options.bcc) {
     headers.push(`Bcc: ${formatAddressList(options.bcc)}`)
   }
-  headers.push(`Subject: ${utf8Subject}`)
-  headers.push('MIME-Version: 1.0')
-  headers.push(`Content-Type: ${contentType}`)
+  headers.push(
+    `Subject: ${utf8Subject}`,
+    'MIME-Version: 1.0',
+    `Content-Type: ${contentType}`
+  )
 
   const rawMessage = `${headers.join('\r\n')}\r\n\r\n${options.body}`
   return utf8ToBase64Url(rawMessage)

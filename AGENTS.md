@@ -14,6 +14,8 @@ For domain knowledge, architectural details, and coding conventions, agents MUST
 - Don't use `any`, instead try to actual type correctly the code, only in some special cases `unknown` can be used. If unsure, ask the user.
 - Don't silence eslint issues, instead try to tackle them and resolve the issue.
 - **Pure UI Components**: Keep UI components pure/presentational and decoupled from API clients, queries, or business logic. Pass plain props and callbacks from container components so UI components stay easy to test and render in Storybook.
+- **Test Fixtures**: Always store test fixtures in a `fixtures/` directory (e.g., `src/fixtures/`) rather than defining fixture payloads inline in test files.
+- **Dummy Data in Tests**: Always use dummy/placeholder information in tests, fixtures, and mocks (never real names, emails, usernames, or personal/repository data).
 
 ## Agent skills
 

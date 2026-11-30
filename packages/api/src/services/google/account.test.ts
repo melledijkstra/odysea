@@ -7,7 +7,8 @@ import {
   afterEach,
   type MockInstance,
 } from 'vitest'
-import { GoogleAccountApiClient, type Account } from './account'
+import { GoogleAccountApiClient } from './account'
+import { GOOGLE_ACCOUNT_FIXTURE } from '../../fixtures/google'
 import { createMockResponse } from '../../test-utils'
 
 describe('GoogleAccountApiClient', () => {
@@ -22,19 +23,14 @@ describe('GoogleAccountApiClient', () => {
   })
 
   it('fetches account info using a TokenProvider', async () => {
-    const account: Account = {
-      name: 'Melle Dijkstra',
-      picture: 'https://example.com/avatar.png',
-      email: 'melle@example.com',
-      given_name: 'Melle',
-      family_name: 'Dijkstra',
-    }
-    fetchSpy.mockResolvedValue(createMockResponse({ data: account }))
+    fetchSpy.mockResolvedValue(
+      createMockResponse({ data: GOOGLE_ACCOUNT_FIXTURE })
+    )
 
     const client = new GoogleAccountApiClient(() => 'account-token')
     const result = await client.fetchAccountInfo()
 
-    expect(result).toEqual(account)
+    expect(result).toEqual(GOOGLE_ACCOUNT_FIXTURE)
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://www.googleapis.com/oauth2/v3/userinfo',
       expect.objectContaining({
