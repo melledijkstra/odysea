@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { OAuthProvider } from '@melledijkstra/auth'
   import type { Component } from 'svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
   import Button from './Button.svelte'
@@ -11,14 +10,16 @@
     type BrandIconProps,
   } from './icons/index.ts'
 
+  export type AuthProviderVariant =
+    'google' | 'github' | 'spotify' | 'google-health'
+
   export type AuthButtonProps = {
-    provider: OAuthProvider
-    authenticated?: boolean
-    isLoading?: boolean
+    provider: AuthProviderVariant
+    label?: string
   } & HTMLButtonAttributes
 
   const providerConfig: Record<
-    OAuthProvider,
+    AuthProviderVariant,
     { label: string; classes: string[]; icon: Component<BrandIconProps> }
   > = {
     google: {
@@ -51,13 +52,7 @@
     },
   }
 
-  const {
-    provider,
-    authenticated = false,
-    isLoading = false,
-    children,
-    ...props
-  }: AuthButtonProps = $props()
+  const { provider, label, children, ...props }: AuthButtonProps = $props()
 
   const config = $derived(providerConfig[provider])
   const ProviderIcon = $derived(config.icon)
@@ -65,7 +60,6 @@
 
 <Button
   {...props}
-  disabled={isLoading || props.disabled}
   class={[
     'flex flex-row items-center justify-center gap-2',
     'disabled:bg-gray-400 disabled:focus:ring-gray-300 disabled:cursor-auto',
@@ -77,10 +71,6 @@
   {#if children}
     {@render children()}
   {:else}
-    {isLoading
-      ? 'Connecting...'
-      : authenticated
-        ? 'Revoke Connection'
-        : `Sign in with ${config.label}`}
+    {label ?? config.label}
   {/if}
 </Button>

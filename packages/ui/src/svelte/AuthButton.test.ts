@@ -14,12 +14,12 @@ describe('AuthButton', () => {
   })
 
   it.each([
-    ['google', 'Sign in with Google', 'Google'],
-    ['github', 'Sign in with GitHub', 'GitHub'],
-    ['spotify', 'Sign in with Spotify', 'Spotify'],
-    ['google-health', 'Sign in with Google Health', 'Google Health'],
+    ['google', 'Google', 'Google'],
+    ['github', 'GitHub', 'GitHub'],
+    ['spotify', 'Spotify', 'Spotify'],
+    ['google-health', 'Google Health', 'Google Health'],
   ] as const)(
-    'renders %s provider label and brand icon',
+    'renders %s provider default label and brand icon',
     (provider, expectedLabel, expectedIconTitle) => {
       const component = mount(AuthButton, {
         target,
@@ -39,23 +39,23 @@ describe('AuthButton', () => {
     }
   )
 
-  it('shows Revoke Connection when authenticated', () => {
+  it('renders custom label when provided', () => {
     const component = mount(AuthButton, {
       target,
-      props: { provider: 'google', authenticated: true },
+      props: { provider: 'google', label: 'Sign in with Google' },
     })
     flushSync()
 
     const button = target.querySelector('button')
-    expect(button?.textContent).toContain('Revoke Connection')
+    expect(button?.textContent).toContain('Sign in with Google')
 
     unmount(component)
   })
 
-  it('shows Connecting... and disables the button when isLoading is true', () => {
+  it('forwards disabled attribute to the underlying button', () => {
     const component = mount(AuthButton, {
       target,
-      props: { provider: 'spotify', isLoading: true },
+      props: { provider: 'spotify', label: 'Connecting...', disabled: true },
     })
     flushSync()
 

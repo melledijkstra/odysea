@@ -7,6 +7,7 @@ export { default as AnalogClock } from './AnalogClock.svelte'
 export {
   default as AuthButton,
   type AuthButtonProps,
+  type AuthProviderVariant,
 } from './AuthButton.svelte'
 export { default as Button, type ButtonProps } from './Button.svelte'
 export { default as Card, type CardProps } from './Card.svelte'

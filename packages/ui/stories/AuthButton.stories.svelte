@@ -10,23 +10,39 @@
         control: { type: 'select' },
         options: ['google', 'github', 'spotify', 'google-health'],
       },
+      label: {
+        control: { type: 'text' },
+      },
     },
   })
 </script>
 
-<Story name="Google" args={{ provider: 'google' }} />
-
-<Story name="GitHub" args={{ provider: 'github' }} />
-
-<Story name="Spotify" args={{ provider: 'spotify' }} />
-
-<Story name="Google Health" args={{ provider: 'google-health' }} />
-
 <Story
-  name="Authenticated"
-  args={{ provider: 'google', authenticated: true }}
+  name="Google"
+  args={{ provider: 'google', label: 'Sign in with Google' }}
 />
 
-<Story name="Loading" args={{ provider: 'spotify', isLoading: true }} />
+<Story
+  name="GitHub"
+  args={{ provider: 'github', label: 'Sign in with GitHub' }}
+/>
 
-<Story name="Disabled" args={{ provider: 'google', disabled: true }} />
+<Story
+  name="Spotify"
+  args={{ provider: 'spotify', label: 'Sign in with Spotify' }}
+/>
+
+<Story
+  name="Google Health"
+  args={{ provider: 'google-health', label: 'Sign in with Google Health' }}
+/>
+
+<Story
+  name="Custom Label"
+  args={{ provider: 'google', label: 'Revoke Connection' }}
+/>
+
+<Story
+  name="Disabled"
+  args={{ provider: 'spotify', label: 'Connecting...', disabled: true }}
+/>

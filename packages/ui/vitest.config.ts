@@ -21,6 +21,9 @@ export default mergeConfig(
     test: {
       environment: 'jsdom',
       setupFiles: ['./test-setup.ts'],
+      // bits-ui and its transitive helpers ship raw .svelte / .svelte.js files
+      // using Svelte 5 runes; inlining ensures Vite's Svelte plugin compiles them
+      // instead of Node loading them directly.
       server: {
         deps: {
           inline: [/bits-ui/, /runed/, /svelte-toolbelt/],
