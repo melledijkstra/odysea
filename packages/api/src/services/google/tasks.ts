@@ -1,31 +1,11 @@
-import type { AuthClient } from '@melledijkstra/auth'
 import type { TaskList, Task } from '../../definitions/google'
-import { TokenBaseClient } from '../../tokenbaseclient'
-import { Logger } from '@melledijkstra/toolbox'
+import { TokenBaseClient, type AuthOrToken } from '../../tokenbaseclient'
 
 const BASE_URL = 'https://tasks.googleapis.com/tasks/v1'
 
 export class GoogleTasksApiClient extends TokenBaseClient {
-  private logger = new Logger('GoogleTasksApiClient')
-  public taskLists: TaskList[] = []
-  public tasks: Task[] = []
-
-  constructor(private readonly auth: AuthClient) {
-    super(BASE_URL, () => this.auth.getAuthToken())
-  }
-
-  private async safeRequest<T>(
-    endpoint: string,
-    options?: RequestInit,
-    queryParams?: URLSearchParams
-  ): Promise<T | undefined> {
-    try {
-      const response = await this.request<T>(endpoint, options, queryParams)
-      return response ?? undefined
-    } catch (error) {
-      this.logger.error(`Error requesting ${endpoint}`, error)
-      return undefined
-    }
+  constructor(auth: AuthOrToken) {
+    super(BASE_URL, auth)
   }
 
   async fetchTasks(
@@ -83,6 +63,7 @@ export class GoogleTasksApiClient extends TokenBaseClient {
     const taskData = JSON.stringify({ title })
     return this.safeRequest<Task>(`/lists/${taskListId}/tasks`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: taskData,
     })
   }

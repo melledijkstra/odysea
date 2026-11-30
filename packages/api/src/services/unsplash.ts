@@ -1,12 +1,15 @@
 import { Logger } from '@melledijkstra/toolbox'
 import type { UnsplashResponse } from '../definitions/unsplash'
 
-const ENDPOINT = '/api/daily-image'
+export const DAILY_IMAGE_ENDPOINT = '/api/daily-image'
+export const EXTENSION_ID_HEADER = 'X-Extension-ID'
 
 export interface UnsplashConfig {
   host: string
   query?: string
   collections?: string[]
+  extensionId?: string
+  headers?: HeadersInit
 }
 
 export class UnsplashClient {
@@ -46,8 +49,14 @@ export class UnsplashClient {
   }
 
   getHeaders(): Headers {
-    const headers = new Headers()
-    headers.set('Content-Type', 'application/json')
+    const config = this.getConfig()
+    const headers = new Headers(config.headers)
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json')
+    }
+    if (config.extensionId) {
+      headers.set(EXTENSION_ID_HEADER, config.extensionId)
+    }
     return headers
   }
 
@@ -55,10 +64,10 @@ export class UnsplashClient {
     const config = this.getConfig()
     this.logger.log('Fetching Unsplash image from', {
       host: config.host,
-      endpoint: ENDPOINT,
+      endpoint: DAILY_IMAGE_ENDPOINT,
       query: config.query,
     })
-    const serverUrl = new URL(ENDPOINT, config.host)
+    const serverUrl = new URL(DAILY_IMAGE_ENDPOINT, config.host)
 
     const queryParams = this.getQueryParameters()
     serverUrl.search = queryParams.toString()
@@ -68,6 +77,12 @@ export class UnsplashClient {
     const response = await fetch(serverUrl, {
       headers: headers,
     })
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch Unsplash image: ${response.status} ${response.statusText}`.trim()
+      )
+    }
 
     return (await response.json()) as UnsplashResponse
   }

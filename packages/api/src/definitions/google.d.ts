@@ -44,3 +44,19 @@ export type GmailLabel = {
     backgroundColor?: string
   }
 }
+
+export type SendEmailOptions = {
+  to: string | string[]
+  subject: string
+  body: string
+  from?: string
+  cc?: string | string[]
+  bcc?: string | string[]
+  contentType?: string
+}
+
+export type GmailSendMessageResponse = {
+  id: string
+  threadId: string
+  labelIds?: string[]
+}

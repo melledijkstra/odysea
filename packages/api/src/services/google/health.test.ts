@@ -10,15 +10,7 @@ import {
 import { GoogleHealthApiClient } from './health'
 import type { AuthClient } from '@melledijkstra/auth'
 import type { ReconcileDataPointsResponse } from '../../definitions/google'
-
-const createMockResponse = (overrides?: Partial<Response>): Response =>
-  ({
-    ok: true,
-    status: 200,
-    headers: { get: () => 'application/json' },
-    json: async () => ({}),
-    ...overrides,
-  }) as unknown as Response
+import { createMockResponse } from '../../test-utils'
 
 describe('GoogleHealthApiClient', () => {
   let fetchSpy: MockInstance

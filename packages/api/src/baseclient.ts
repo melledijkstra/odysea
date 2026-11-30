@@ -1,5 +1,8 @@
-export class BaseClient {
+import { Logger } from '@melledijkstra/toolbox'
+
+export abstract class BaseClient {
   private readonly BASE_URL: string
+  protected logger: Logger
 
   constructor(baseUrl: string) {
     if (!baseUrl) {
@@ -7,12 +10,7 @@ export class BaseClient {
     }
 
     this.BASE_URL = baseUrl
-
-    if (this.constructor === BaseClient) {
-      throw new Error(
-        'BaseClient is abstract and cannot be instantiated directly.'
-      )
-    }
+    this.logger = new Logger(this.constructor.name)
   }
 
   async _getHeaders(): Promise<HeadersInit> {
@@ -48,6 +46,20 @@ export class BaseClient {
       response.headers.get('content-type')?.includes('application/json')
     ) {
       return (await response.json()) as T
+    }
+  }
+
+  async safeRequest<T>(
+    endpoint: string,
+    config?: RequestInit,
+    queryParams?: URLSearchParams
+  ): Promise<T | undefined> {
+    try {
+      const response = await this.request<T>(endpoint, config, queryParams)
+      return response ?? undefined
+    } catch (error) {
+      this.logger.error(`Error requesting ${endpoint}`, error)
+      return undefined
     }
   }
 

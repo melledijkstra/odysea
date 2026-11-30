@@ -1,21 +1,25 @@
+import type { AuthClient } from '@melledijkstra/auth'
 import { BaseClient } from './baseclient'
 
 export type TokenProvider =
-  string | (() => string | Promise<string | undefined>)
+  string | (() => string | undefined | Promise<string | undefined>)
 
-export class TokenBaseClient extends BaseClient {
+export type AuthOrToken = AuthClient | TokenProvider
+
+export function resolveTokenProvider(authOrToken: AuthOrToken): TokenProvider {
+  if (typeof authOrToken === 'string' || typeof authOrToken === 'function') {
+    return authOrToken
+  }
+  return () => authOrToken.getAuthToken()
+}
+
+export abstract class TokenBaseClient extends BaseClient {
   protected token: TokenProvider
 
-  constructor(baseUrl: string, token: TokenProvider) {
+  constructor(baseUrl: string, token: AuthOrToken) {
     super(baseUrl)
 
-    this.token = token
-
-    if (this.constructor === TokenBaseClient) {
-      throw new Error(
-        'TokenBaseClient is abstract and cannot be instantiated directly.'
-      )
-    }
+    this.token = resolveTokenProvider(token)
   }
 
   async _getHeaders(): Promise<HeadersInit> {
@@ -37,7 +41,7 @@ export class TokenBaseClient extends BaseClient {
     return this.token
   }
 
-  setAccessToken(token: TokenProvider) {
-    this.token = token
+  setAccessToken(token: AuthOrToken) {
+    this.token = resolveTokenProvider(token)
   }
 }

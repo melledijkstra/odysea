@@ -1,5 +1,4 @@
-import { TokenBaseClient } from '../../tokenbaseclient'
-import type { AuthClient } from '@melledijkstra/auth'
+import { TokenBaseClient, type AuthOrToken } from '../../tokenbaseclient'
 
 export type Account = {
   name: string
@@ -10,8 +9,8 @@ export type Account = {
 }
 
 export class GoogleAccountApiClient extends TokenBaseClient {
-  constructor(auth: AuthClient) {
-    super('https://www.googleapis.com', () => auth.getAuthToken())
+  constructor(auth: AuthOrToken) {
+    super('https://www.googleapis.com', auth)
   }
 
   async fetchAccountInfo(): Promise<Account | undefined> {

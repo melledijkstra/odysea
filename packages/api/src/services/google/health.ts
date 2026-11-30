@@ -1,15 +1,11 @@
-import type { AuthClient } from '@melledijkstra/auth'
-import { TokenBaseClient } from '../../tokenbaseclient'
-import { Logger } from '@melledijkstra/toolbox'
+import { TokenBaseClient, type AuthOrToken } from '../../tokenbaseclient'
 import type { ReconcileDataPointsResponse } from '../../definitions/google'
 
 const BASE_URL = 'https://health.googleapis.com/v4'
 
 export class GoogleHealthApiClient extends TokenBaseClient {
-  private logger = new Logger('GoogleHealthApiClient')
-
-  constructor(private readonly auth: AuthClient) {
-    super(BASE_URL, () => this.auth.getAuthToken())
+  constructor(auth: AuthOrToken) {
+    super(BASE_URL, auth)
   }
 
   /**
@@ -28,24 +24,14 @@ export class GoogleHealthApiClient extends TokenBaseClient {
       filter: filter,
     })
 
-    let response: ReconcileDataPointsResponse | undefined
-    try {
-      const res = await this.request<ReconcileDataPointsResponse>(
-        `/users/me/dataTypes/sleep/dataPoints:reconcile`,
-        {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-        },
-        urlParams
-      )
-      response = res ?? undefined
-    } catch (error) {
-      this.logger.error(
-        'Error requesting /users/me/dataTypes/sleep/dataPoints:reconcile',
-        error
-      )
-      return undefined
-    }
+    const response = await this.safeRequest<ReconcileDataPointsResponse>(
+      `/users/me/dataTypes/sleep/dataPoints:reconcile`,
+      {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      },
+      urlParams
+    )
 
     this.logger.log('Sleep data response:', response)
 
