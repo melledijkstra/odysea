@@ -439,10 +439,6 @@ importers:
       hono:
         specifier: jsr:@hono/hono@^4.13.12
         version: '@jsr/hono__hono@4.13.12'
-    devDependencies:
-      eslint:
-        specifier: 'catalog:'
-        version: 10.15.0(jiti@2.7.0)
 
   packages/api:
     dependencies:

@@ -1,12 +1,32 @@
 import { Context } from 'hono'
-import { EXTENSION_ID, UNSPLASH_URL } from '../constants.ts'
+import {
+  ALLOWED_QUERY_PARAMS,
+  EXTENSION_ID,
+  UNSPLASH_URL,
+} from '../constants.ts'
 
-const UNSPLASH_API_KEY = Deno.env.get('UNSPLASH_API_KEY')
+const REDACTED_TOKEN = 'REDACTED'
+
+function redactSecret(value: string, secret: string): string {
+  const encodedSecret = encodeURIComponent(secret)
+  const formEncodedSecret = new URLSearchParams([['k', secret]])
+    .toString()
+    .slice(2)
+  return value
+    .replaceAll(secret, REDACTED_TOKEN)
+    .replaceAll(encodedSecret, REDACTED_TOKEN)
+    .replaceAll(formEncodedSecret, REDACTED_TOKEN)
+}
+
+function createRedactedUrl(url: URL): string {
+  const safeUrl = new URL(url)
+  if (safeUrl.searchParams.has('client_id')) {
+    safeUrl.searchParams.set('client_id', REDACTED_TOKEN)
+  }
+  return safeUrl.toString()
+}
 
 export async function dailyImageHandler(context: Context): Promise<Response> {
-  const responseHeaders = new Headers()
-  responseHeaders.set('Content-Type', 'application/json')
-
   const extensionId = context.req.header('x-extension-id') ?? ''
 
   if (extensionId !== EXTENSION_ID) {
@@ -19,38 +39,46 @@ export async function dailyImageHandler(context: Context): Promise<Response> {
     )
   }
 
-  if (!UNSPLASH_API_KEY) {
+  const unsplashApiKey = Deno.env.get('UNSPLASH_API_KEY')
+  if (!unsplashApiKey) {
     return context.json(
       {
-        message:
-          'Bad Request: API key not set, check your environment variables',
+        message: 'Internal Server Error: API key not configured',
       },
-      400
+      500
     )
   }
 
   const url = new URL(context.req.url)
   const unsplashUrl = new URL(UNSPLASH_URL)
-  unsplashUrl.search = url.search
+  for (const param of ALLOWED_QUERY_PARAMS) {
+    const value = url.searchParams.get(param)
+    if (value !== null) {
+      unsplashUrl.searchParams.set(param, value)
+    }
+  }
   unsplashUrl.searchParams.set('orientation', 'landscape')
-  unsplashUrl.searchParams.set('client_id', UNSPLASH_API_KEY)
+  unsplashUrl.searchParams.set('client_id', unsplashApiKey)
+
+  const redactedUrl = createRedactedUrl(unsplashUrl)
 
   try {
-    console.log('Fetching image from:', unsplashUrl)
+    console.log('Fetching image from:', redactedUrl)
     const response = await fetch(unsplashUrl)
     if (!response.ok) {
       return context.json(
-        { message: 'Failed to fetch image from provider' },
-        200
+        {
+          message: 'Failed to fetch image from provider',
+          status: response.status,
+        },
+        502
       )
     }
     const data = await response.json()
-    return context.json(data, { headers: responseHeaders })
+    return context.json(data)
   } catch (err) {
-    console.error('Error fetching image:', err, unsplashUrl)
-    return context.json(
-      { message: 'Bad Gateway', error: String(err) },
-      { status: 502, headers: responseHeaders }
-    )
+    const sanitizedError = redactSecret(String(err), unsplashApiKey)
+    console.error('Error fetching image:', sanitizedError, redactedUrl)
+    return context.json({ message: 'Bad Gateway' }, 502)
   }
 }
