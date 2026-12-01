@@ -1,5 +1,5 @@
 {
-  "extends": "@melledijkstra/config/tsconfig/base.json",
+  "extends": "@melledijkstra/config/tsconfig/node.json",
   "compilerOptions": {
     "moduleDetection": "force",
     "module": "nodenext",
