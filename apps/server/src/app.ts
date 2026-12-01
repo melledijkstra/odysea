@@ -4,6 +4,11 @@ import type { Knex } from 'knex'
 import { getErrorMessage, isRecord, Logger } from '@melledijkstra/toolbox'
 import { createFocusSessionsRouter } from './routes/focus-sessions.ts'
 
+export interface CreateAppOptions {
+  logger?: Logger
+  corsOrigins?: string[]
+}
+
 function isHttpError(err: unknown): err is { status: number } {
   return (
     isRecord(err) &&
@@ -13,12 +18,13 @@ function isHttpError(err: unknown): err is { status: number } {
   )
 }
 
-export function createApp(
-  db: Knex,
-  logger: Logger = new Logger('server')
-): Express {
+export function createApp(db: Knex, options: CreateAppOptions = {}): Express {
+  const logger = options.logger ?? new Logger('server')
+  const corsOrigins = options.corsOrigins ?? []
+
   const app = express()
-  app.use(cors())
+  app.disable('x-powered-by')
+  app.use(cors({ origin: corsOrigins }))
   app.use(express.json())
 
   app.get('/status', (_req, res) => {

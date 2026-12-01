@@ -16,7 +16,7 @@ import {
 } from './fixtures/focus-sessions.ts'
 
 async function startTestServer(db: Knex, logger?: Logger) {
-  const app = createApp(db, logger)
+  const app = createApp(db, { logger })
   const server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s))
   })
@@ -34,7 +34,7 @@ async function startTestServer(db: Knex, logger?: Logger) {
 describe('Odysea server', () => {
   let db: Knex
   let baseUrl: string
-  let closeServer: () => Promise<void>
+  let closeServer: (() => Promise<void>) | undefined
 
   beforeEach(async () => {
     db = knex({
@@ -49,7 +49,8 @@ describe('Odysea server', () => {
   })
 
   afterEach(async () => {
-    await closeServer()
+    await closeServer?.()
+    closeServer = undefined
     await db.destroy()
   })
 
