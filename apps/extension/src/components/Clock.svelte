@@ -5,6 +5,7 @@
     getTime,
     getTimePercentage,
   } from '@melledijkstra/toolbox'
+  import DigitalClock from '@/components/DigitalClock.svelte'
   import {
     CLOCK_MODES,
     settings,
@@ -34,7 +35,7 @@
     }
 
     settingsStore.ui.clockMode = nextMode
-    void settings.saveSettingsToStorage()
+    settings.saveSettingsToStorage()
   }
 
   $effect(() => {
@@ -62,18 +63,11 @@
   onclick={toggleMode}
   title="Toggle clock format"
   aria-label="Toggle clock format"
-  class={mode === 'analog'
-    ? 'clock mb-4 inline-flex cursor-pointer items-center justify-center'
-    : [
-        'font-sans',
-        'clock empty:min-h-32 time text-white text-10xl antialiased drop-shadow-lg text-shadow-lg/30 cursor-pointer',
-        // creates a shadow behind the text
-        'relative before:absolute before:inset-[-0.05em] before:bg-black/10 before:blur-xl before:rounded-lg before:z-[-1]',
-      ]}
+  class="clock inline-flex cursor-pointer items-center justify-center"
 >
   {#if mode === 'analog'}
-    <AnalogClock size={220} class="drop-shadow-lg" />
+    <AnalogClock size={220} class="mb-4 drop-shadow-lg" />
   {:else}
-    {time}
+    <DigitalClock value={time} />
   {/if}
 </button>
