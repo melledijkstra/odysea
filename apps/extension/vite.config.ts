@@ -20,7 +20,11 @@ function manifestTransformer(content: string, mode: string) {
 const determinePlugins = (mode: string): PluginOption[] => {
   const plugins: PluginOption[] = [
     tailwindcss(),
-    svelte(),
+    svelte(
+      mode === 'test'
+        ? { dynamicCompileOptions: () => ({ generate: 'client' }) }
+        : undefined
+    ),
     viteStaticCopy({
       targets: [
         {
@@ -68,6 +72,7 @@ const viteConfig = defineConfig(({ mode }) => ({
     },
   },
   resolve: {
+    conditions: mode === 'test' ? ['browser'] : undefined,
     alias: {
       '@': path.resolve(import.meta.dirname, '/src'),
     },

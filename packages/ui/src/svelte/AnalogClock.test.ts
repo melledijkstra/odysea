@@ -54,4 +54,27 @@ describe('AnalogClock', () => {
 
     expect(cafSpy).toHaveBeenCalledWith(latestId)
   })
+
+  it('applies custom size and class props while defaulting to 300px', () => {
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 1)
+    vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {})
+
+    const defaultComponent = mount(AnalogClock, { target })
+    flushSync()
+    const defaultSvg = target.querySelector('svg#clock')
+    expect(defaultSvg?.getAttribute('width')).toBe('300')
+    expect(defaultSvg?.getAttribute('height')).toBe('300')
+    unmount(defaultComponent)
+
+    const customComponent = mount(AnalogClock, {
+      target,
+      props: { size: 220, class: 'drop-shadow-lg' },
+    })
+    flushSync()
+    const customSvg = target.querySelector('svg#clock')
+    expect(customSvg?.getAttribute('width')).toBe('220')
+    expect(customSvg?.getAttribute('height')).toBe('220')
+    expect(customSvg?.getAttribute('class')).toBe('drop-shadow-lg')
+    unmount(customComponent)
+  })
 })

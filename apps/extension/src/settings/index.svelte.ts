@@ -14,6 +14,18 @@ export type BreathingSettings = {
   soundOn: boolean
 }
 
+export type ClockMode = 'time' | 'percentage' | 'analog'
+
+export const CLOCK_MODES: readonly ClockMode[] = [
+  'time',
+  'percentage',
+  'analog',
+]
+
+export function isClockMode(value: unknown): value is ClockMode {
+  return typeof value === 'string' && CLOCK_MODES.includes(value as ClockMode)
+}
+
 export type SettingsState = {
   loaded?: boolean
   network: {
@@ -28,6 +40,7 @@ export type SettingsState = {
     dailyImageQuery?: string
     dailyImageCollections?: string[]
     showCurrentTask: boolean
+    clockMode: ClockMode
   }
   apiKeys: {
     weather?: string
@@ -74,6 +87,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
     dailyImageQuery: 'landscape',
     dailyImageCollections: [],
     showQuotes: true,
+    clockMode: 'time',
   },
   apiKeys: {},
   breathing: {
@@ -87,7 +101,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
 }
 
 export const settingsStore = $state<SettingsState>(
-  structuredClone(DEFAULT_SETTINGS)
+  JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as SettingsState
 )
 
 export class Settings implements ILogger {
@@ -116,25 +130,22 @@ export class Settings implements ILogger {
     this.removeSettingsChangeListener()
   }
 
-  async syncSettingsStoreWithStorage() {
-    if (this.loading) {
-      this.logger.log('Settings store is already loading, skipping sync')
-      return
-    }
+  private mergeWithDefaults(
+    storageSettings?: Partial<SettingsState>
+  ): SettingsState {
+    const legacyClockMode =
+      !storageSettings?.ui?.clockMode && typeof localStorage !== 'undefined'
+        ? localStorage.getItem('clockMode')
+        : null
 
-    this.loading = true
-
-    const { settings: storageSettings } = (await this.storage.get(
-      SETTINGS_KEY
-    )) as { settings: SettingsState }
-
-    this.logger.log('syncing settings store with storage...', {
-      storageSettings,
-    })
-
-    const mergedSettings = {
+    return {
       ...DEFAULT_SETTINGS,
       ...storageSettings,
+      ui: {
+        ...DEFAULT_SETTINGS.ui,
+        ...(isClockMode(legacyClockMode) ? { clockMode: legacyClockMode } : {}),
+        ...storageSettings?.ui,
+      },
       supabase: {
         ...DEFAULT_SETTINGS.supabase,
         ...storageSettings?.supabase,
@@ -145,6 +156,25 @@ export class Settings implements ILogger {
       },
       loaded: true,
     }
+  }
+
+  async syncSettingsStoreWithStorage() {
+    if (this.loading) {
+      this.logger.log('Settings store is already loading, skipping sync')
+      return
+    }
+
+    this.loading = true
+
+    const { settings: storageSettings } = (await this.storage.get(
+      SETTINGS_KEY
+    )) as { settings?: Partial<SettingsState> }
+
+    this.logger.log('syncing settings store with storage...', {
+      storageSettings,
+    })
+
+    const mergedSettings = this.mergeWithDefaults(storageSettings)
 
     Object.assign(settingsStore, mergedSettings)
 
@@ -161,21 +191,9 @@ export class Settings implements ILogger {
   async getSettingsFromStorage(): Promise<SettingsState> {
     const { settings: storageSettings } = (await this.storage.get(
       SETTINGS_KEY
-    )) as { settings: SettingsState }
+    )) as { settings?: Partial<SettingsState> }
 
-    return {
-      ...DEFAULT_SETTINGS,
-      ...storageSettings,
-      supabase: {
-        ...DEFAULT_SETTINGS.supabase,
-        ...storageSettings?.supabase,
-      },
-      breathing: {
-        ...DEFAULT_SETTINGS.breathing,
-        ...storageSettings?.breathing,
-      },
-      loaded: true,
-    }
+    return this.mergeWithDefaults(storageSettings)
   }
 
   saveSettingsToStorage = async () => {
@@ -204,7 +222,7 @@ export class Settings implements ILogger {
       return
     }
 
-    const newSettings = changes[SETTINGS_KEY].newValue as SettingsState
+    const newSettings = changes[SETTINGS_KEY].newValue as Partial<SettingsState>
     this.logger.log(
       'onStorageSettingsChanged: settings changed, updating in memory',
       {
@@ -212,7 +230,7 @@ export class Settings implements ILogger {
       }
     )
 
-    Object.assign(settingsStore, newSettings, { loaded: true })
+    Object.assign(settingsStore, this.mergeWithDefaults(newSettings))
   }
 
   export(): SettingsState {
