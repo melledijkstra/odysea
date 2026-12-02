@@ -2,6 +2,13 @@ import browser, { type Storage } from 'webextension-polyfill'
 import type { ModuleID } from '@/modules'
 import { Logger } from '@/logger'
 import type { ILogger } from '@melledijkstra/toolbox'
+import {
+  DEFAULT_TTL_LIFE_EXPECTANCY_YEARS,
+  isTimeToLiveUnit,
+  parseBirthDate,
+  sanitizeLifeExpectancyYears,
+  type TimeToLiveUnit,
+} from '@/utils/timeToLive'
 
 let changeListenersSet = false
 
@@ -14,12 +21,13 @@ export type BreathingSettings = {
   soundOn: boolean
 }
 
-export type ClockMode = 'time' | 'percentage' | 'analog'
+export type ClockMode = 'time' | 'percentage' | 'analog' | 'ttl'
 
 export const CLOCK_MODES: readonly ClockMode[] = [
   'time',
   'percentage',
   'analog',
+  'ttl',
 ]
 
 export function isClockMode(value: unknown): value is ClockMode {
@@ -41,6 +49,9 @@ export type SettingsState = {
     dailyImageCollections?: string[]
     showCurrentTask: boolean
     clockMode: ClockMode
+    ttlBirthDate: string
+    ttlLifeExpectancyYears: number
+    ttlUnit: TimeToLiveUnit
   }
   apiKeys: {
     weather?: string
@@ -89,6 +100,9 @@ function createDefaultSettings(): SettingsState {
       dailyImageCollections: [],
       showQuotes: true,
       clockMode: 'time',
+      ttlBirthDate: '',
+      ttlLifeExpectancyYears: DEFAULT_TTL_LIFE_EXPECTANCY_YEARS,
+      ttlUnit: 'days',
     },
     apiKeys: {},
     breathing: {
@@ -140,13 +154,37 @@ export class Settings implements ILogger {
         ? localStorage.getItem('clockMode')
         : null
 
+    const rawUi = storageSettings?.ui
+    const clockMode = isClockMode(rawUi?.clockMode)
+      ? rawUi.clockMode
+      : isClockMode(legacyClockMode)
+        ? legacyClockMode
+        : DEFAULT_SETTINGS.ui.clockMode
+
+    const ttlBirthDate =
+      typeof rawUi?.ttlBirthDate === 'string' &&
+      (rawUi.ttlBirthDate === '' || parseBirthDate(rawUi.ttlBirthDate) !== null)
+        ? rawUi.ttlBirthDate
+        : DEFAULT_SETTINGS.ui.ttlBirthDate
+
+    const ttlLifeExpectancyYears = sanitizeLifeExpectancyYears(
+      rawUi?.ttlLifeExpectancyYears
+    )
+
+    const ttlUnit = isTimeToLiveUnit(rawUi?.ttlUnit)
+      ? rawUi.ttlUnit
+      : DEFAULT_SETTINGS.ui.ttlUnit
+
     return {
       ...DEFAULT_SETTINGS,
       ...storageSettings,
       ui: {
         ...DEFAULT_SETTINGS.ui,
-        ...(isClockMode(legacyClockMode) ? { clockMode: legacyClockMode } : {}),
-        ...storageSettings?.ui,
+        ...rawUi,
+        clockMode,
+        ttlBirthDate,
+        ttlLifeExpectancyYears,
+        ttlUnit,
       },
       supabase: {
         ...DEFAULT_SETTINGS.supabase,

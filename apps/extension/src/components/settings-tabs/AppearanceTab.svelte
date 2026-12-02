@@ -7,12 +7,32 @@
     Toggle,
   } from '@melledijkstra/ui/svelte'
   import { settings, settingsStore } from '@/settings/index.svelte'
+  import {
+    MAX_TTL_LIFE_EXPECTANCY_YEARS,
+    MIN_TTL_LIFE_EXPECTANCY_YEARS,
+    sanitizeLifeExpectancyYears,
+  } from '@/utils/timeToLive'
 
   const clockModeOptions: SelectOption[] = [
     { value: 'time', label: 'Digital' },
     { value: 'percentage', label: 'Day Percentage' },
     { value: 'analog', label: 'Analog' },
+    { value: 'ttl', label: 'Time to Live' },
   ]
+
+  const ttlUnitOptions: SelectOption[] = [
+    { value: 'seconds', label: 'Seconds' },
+    { value: 'hours', label: 'Hours' },
+    { value: 'days', label: 'Days' },
+    { value: 'weeks', label: 'Weeks' },
+  ]
+
+  function handleLifeExpectancyChange() {
+    settingsStore.ui.ttlLifeExpectancyYears = sanitizeLifeExpectancyYears(
+      Number(settingsStore.ui.ttlLifeExpectancyYears)
+    )
+    settings.saveSettingsToStorage()
+  }
 </script>
 
 <h1 class="mb-2 text-xl">Appearance Settings</h1>
@@ -47,6 +67,43 @@
     onchange={() => settings.saveSettingsToStorage()}
   />
 </div>
+
+{#if settingsStore.ui.clockMode === 'ttl'}
+  <div
+    class="mt-4 flex flex-col gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
+  >
+    <Input
+      id="ttl-birth-date"
+      name="ttl-birth-date"
+      label="Birth Date"
+      type="date"
+      bind:value={settingsStore.ui.ttlBirthDate}
+      onchange={() => settings.saveSettingsToStorage()}
+    />
+
+    <Input
+      id="ttl-life-expectancy"
+      name="ttl-life-expectancy"
+      label="Life Expectancy (years)"
+      type="number"
+      min={MIN_TTL_LIFE_EXPECTANCY_YEARS}
+      max={MAX_TTL_LIFE_EXPECTANCY_YEARS}
+      bind:value={settingsStore.ui.ttlLifeExpectancyYears}
+      onchange={handleLifeExpectancyChange}
+    />
+
+    <div class="flex flex-col">
+      <Select
+        id="ttl-unit"
+        name="ttl-unit"
+        label="Time to Live Unit"
+        options={ttlUnitOptions}
+        bind:value={settingsStore.ui.ttlUnit}
+        onchange={() => settings.saveSettingsToStorage()}
+      />
+    </div>
+  </div>
+{/if}
 
 <Toggle
   label="Show quotes"

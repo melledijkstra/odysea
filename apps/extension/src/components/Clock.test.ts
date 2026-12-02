@@ -6,6 +6,8 @@ import {
   settings,
   settingsStore,
 } from '@/settings/index.svelte'
+import { standardTtlFixture } from '@/fixtures/timeToLive'
+import type { TimeToLiveUnit } from '@/utils/timeToLive'
 import Clock from './Clock.svelte'
 
 describe('Clock', () => {
@@ -17,7 +19,7 @@ describe('Clock', () => {
     target = document.createElement('div')
     document.body.appendChild(target)
 
-    settingsStore.ui.clockMode = DEFAULT_SETTINGS.ui.clockMode
+    Object.assign(settingsStore.ui, DEFAULT_SETTINGS.ui)
 
     cancelTickMock = vi.fn()
     cleanupVisibilityMock = vi.fn()
@@ -35,10 +37,11 @@ describe('Clock', () => {
 
   afterEach(() => {
     target.remove()
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it('cycles through time, percentage, and analog modes on click and saves to settings', () => {
+  it('cycles through time, percentage, analog, and ttl modes on click and saves to settings', () => {
     const component = mount(Clock, { target })
     flushSync()
 
@@ -65,12 +68,19 @@ describe('Clock', () => {
     expect(analogSvg?.getAttribute('class')).toContain('drop-shadow-lg')
     expect(button?.className).not.toContain('before:blur-xl')
 
-    // analog -> time
+    // analog -> ttl
+    button?.click()
+    flushSync()
+    expect(settingsStore.ui.clockMode).toBe('ttl')
+    expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(3)
+    expect(target.querySelector('svg#clock')).toBeNull()
+    expect(button?.textContent).toContain('Set birth date')
+
+    // ttl -> time
     button?.click()
     flushSync()
     expect(settingsStore.ui.clockMode).toBe('time')
-    expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(3)
-    expect(target.querySelector('svg#clock')).toBeNull()
+    expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(4)
     expect(button?.textContent?.trim()).toBe('12:34')
 
     unmount(component)
@@ -85,11 +95,14 @@ describe('Clock', () => {
     expect(toolbox.repeatEvery).not.toHaveBeenCalled()
     expect(toolbox.onPageVisible).not.toHaveBeenCalled()
 
-    // Switch analog -> time
+    // Switch analog -> ttl (unconfigured, no timer) -> time
     const button = target.querySelector<HTMLButtonElement>('button')
     button?.click()
     flushSync()
+    expect(toolbox.repeatEvery).not.toHaveBeenCalled()
 
+    button?.click()
+    flushSync()
     expect(toolbox.repeatEvery).toHaveBeenCalledTimes(1)
     expect(toolbox.onPageVisible).toHaveBeenCalledTimes(1)
 
@@ -124,6 +137,81 @@ describe('Clock', () => {
     expect(target.querySelector('svg#clock')).toBeNull()
     expect(settingsStore.ui.clockMode).toBe('time')
     expect(settings.saveSettingsToStorage).not.toHaveBeenCalled()
+
+    unmount(component)
+  })
+
+  it.each<{
+    unit: TimeToLiveUnit
+    expectedValue: string
+    expectedLabel: string
+    expectedInterval: number
+  }>([
+    {
+      unit: 'seconds',
+      expectedValue: '1,577,923,200',
+      expectedLabel: 'seconds',
+      expectedInterval: 1000,
+    },
+    {
+      unit: 'hours',
+      expectedValue: '438,312',
+      expectedLabel: 'hours',
+      expectedInterval: 60_000,
+    },
+    {
+      unit: 'days',
+      expectedValue: '18,263',
+      expectedLabel: 'days',
+      expectedInterval: 60_000,
+    },
+    {
+      unit: 'weeks',
+      expectedValue: '2,609',
+      expectedLabel: 'weeks',
+      expectedInterval: 60_000,
+    },
+  ])(
+    'renders ttl mode for $unit and ticks every $expectedInterval ms',
+    ({ unit, expectedValue, expectedLabel, expectedInterval }) => {
+      vi.useFakeTimers()
+      vi.setSystemTime(standardTtlFixture.now)
+
+      settingsStore.ui.clockMode = 'ttl'
+      settingsStore.ui.ttlBirthDate = standardTtlFixture.birthDate
+      settingsStore.ui.ttlLifeExpectancyYears =
+        standardTtlFixture.lifeExpectancyYears
+      settingsStore.ui.ttlUnit = unit
+
+      const component = mount(Clock, { target })
+      flushSync()
+
+      const button = target.querySelector<HTMLButtonElement>('button')
+      expect(button?.textContent).toContain(expectedValue)
+      expect(button?.textContent).toContain(expectedLabel)
+      expect(toolbox.repeatEvery).toHaveBeenCalledWith(
+        expect.any(Function),
+        expectedInterval
+      )
+      expect(toolbox.onPageVisible).toHaveBeenCalledTimes(1)
+
+      unmount(component)
+      expect(cancelTickMock).toHaveBeenCalledTimes(1)
+      expect(cleanupVisibilityMock).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('renders setup placeholder when ttl mode has no birth date configured', () => {
+    settingsStore.ui.clockMode = 'ttl'
+    settingsStore.ui.ttlBirthDate = ''
+
+    const component = mount(Clock, { target })
+    flushSync()
+
+    const button = target.querySelector<HTMLButtonElement>('button')
+    expect(button?.textContent).toContain('Set birth date')
+    expect(toolbox.repeatEvery).not.toHaveBeenCalled()
+    expect(toolbox.onPageVisible).not.toHaveBeenCalled()
 
     unmount(component)
   })
