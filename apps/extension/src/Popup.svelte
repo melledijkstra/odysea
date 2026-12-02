@@ -1,31 +1,61 @@
 <script lang="ts">
+  import browser from 'webextension-polyfill'
   import { onMount } from 'svelte'
-  import { appState } from './app-state.svelte'
-  import { getPomodoroState } from './modules/focus/messages'
-  import type { PomodoroState } from './modules/focus/types'
-  import { Timer } from '@melledijkstra/toolbox'
-  import { Spinner } from '@melledijkstra/ui/svelte'
+  import { appState, switchAppMode, type AppMode } from './app-state.svelte'
+  import {
+    getPomodoroState,
+    startPomodoro,
+    stateUpdate,
+    stopPomodoro,
+    switchMode,
+  } from './modules/focus/messages'
+  import type { Mode, PomodoroState } from './modules/focus/types'
+  import PopupView from './components/PopupView.svelte'
 
   let pomodoroState = $state<PomodoroState>()
 
-  onMount(async () => {
-    const state = await getPomodoroState.send()
-    pomodoroState = state
+  onMount(() => {
+    const unsubscribe = stateUpdate.on((state) => {
+      pomodoroState = state
+    })
+
+    getPomodoroState.send().then((state) => {
+      pomodoroState = state
+    })
+
+    return () => {
+      unsubscribe()
+    }
   })
+
+  function handleStartPomodoro() {
+    startPomodoro.send()
+  }
+
+  function handleStopPomodoro() {
+    stopPomodoro.send()
+  }
+
+  function handleSwitchPomodoroMode(mode: Mode) {
+    switchMode.send(mode)
+  }
+
+  function handleChangeAppMode(mode: AppMode) {
+    switchAppMode(mode)
+  }
+
+  function handleOpenNewTab() {
+    browser.tabs.create({ url: '/index.html' })
+  }
 </script>
 
-<div class="w-96 p-2 space-y-2 bg-zinc-900 text-white">
-  <h1 class="text-2xl font-bold">Popup Extension</h1>
-  <p>City: {appState.geolocation?.city}</p>
-  <p>App mode: {appState.mode}</p>
-  <h2 class="text-1xl font-bold">Pomodoro</h2>
-  {#if !pomodoroState}
-    <div class="flex p-4">
-      <Spinner class="text-gray-400" />
-    </div>
-  {:else}
-    <p>Running?: {pomodoroState.isRunning}</p>
-    <p>mode: {pomodoroState.mode}</p>
-    <p>{Timer.formatRemainingTime(pomodoroState.timeRemaining)}</p>
-  {/if}
-</div>
+<PopupView
+  {pomodoroState}
+  appMode={appState.mode}
+  city={appState.geolocation?.city}
+  onStartPomodoro={handleStartPomodoro}
+  onStopPomodoro={handleStopPomodoro}
+  onSwitchPomodoroMode={handleSwitchPomodoroMode}
+  onChangeAppMode={handleChangeAppMode}
+  onOpenNewTab={handleOpenNewTab}
+/>
