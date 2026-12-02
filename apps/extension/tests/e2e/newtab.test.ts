@@ -1,3 +1,4 @@
+import { DAILY_IMAGE_ENDPOINT } from '@melledijkstra/api'
 import { test, expect } from './fixtures'
 
 test('should render the new tab page and cache the daily image', async ({
@@ -6,13 +7,13 @@ test('should render the new tab page and cache the daily image', async ({
 }, testInfo) => {
   // Mock the background image call to avoid network issues during testing
   await page.routeFromHAR('fixtures/hars/daily-image.har', {
-    url: '**/api/daily-image',
+    url: `**${DAILY_IMAGE_ENDPOINT}`,
     update: false,
   })
 
   let dailyImageRequests = 0
   page.on('request', (req) => {
-    if (req.url().includes('/api/daily-image')) {
+    if (req.url().includes(DAILY_IMAGE_ENDPOINT)) {
       dailyImageRequests++
     }
   })

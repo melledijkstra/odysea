@@ -1,7 +1,6 @@
 import { flushSync, mount, unmount } from 'svelte'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as toolbox from '@melledijkstra/toolbox'
-import * as visibility from '@/utils/visibility'
 import {
   DEFAULT_SETTINGS,
   settings,
@@ -26,7 +25,7 @@ describe('Clock', () => {
     vi.spyOn(toolbox, 'getTime').mockReturnValue('12:34')
     vi.spyOn(toolbox, 'getTimePercentage').mockReturnValue('52%')
     vi.spyOn(toolbox, 'repeatEvery').mockImplementation(() => cancelTickMock)
-    vi.spyOn(visibility, 'onPageVisible').mockImplementation(
+    vi.spyOn(toolbox, 'onPageVisible').mockImplementation(
       () => cleanupVisibilityMock
     )
     vi.spyOn(settings, 'saveSettingsToStorage').mockResolvedValue()
@@ -84,7 +83,7 @@ describe('Clock', () => {
     flushSync()
 
     expect(toolbox.repeatEvery).not.toHaveBeenCalled()
-    expect(visibility.onPageVisible).not.toHaveBeenCalled()
+    expect(toolbox.onPageVisible).not.toHaveBeenCalled()
 
     // Switch analog -> time
     const button = target.querySelector<HTMLButtonElement>('button')
@@ -92,7 +91,7 @@ describe('Clock', () => {
     flushSync()
 
     expect(toolbox.repeatEvery).toHaveBeenCalledTimes(1)
-    expect(visibility.onPageVisible).toHaveBeenCalledTimes(1)
+    expect(toolbox.onPageVisible).toHaveBeenCalledTimes(1)
 
     // Switch time -> percentage -> analog (pauses again)
     button?.click()

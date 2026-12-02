@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
+  import { Icon, IconButton, PopPanel } from '@melledijkstra/ui/svelte'
   import {
     mdiArrowLeft,
     mdiDelete,
@@ -17,8 +17,6 @@
   import { trackers } from './state.svelte'
   import type { Tracker } from './tracker.svelte'
   import { Popover } from 'bits-ui'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
-  import IconButton from '@melledijkstra/ui/svelte/IconButton.svelte'
   import { dndzone, type DndEvent } from 'svelte-dnd-action'
   import { onMount, untrack, type Snippet } from 'svelte'
 

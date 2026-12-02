@@ -1,9 +1,11 @@
 <script lang="ts">
-  import AnalogClock from '@melledijkstra/ui/svelte/AnalogClock.svelte'
+  import { AnalogClock } from '@melledijkstra/ui/svelte'
   import {
     repeatEvery,
     getTime,
     getTimePercentage,
+    onPageVisible,
+    minutes,
   } from '@melledijkstra/toolbox'
   import DigitalClock from '@/components/DigitalClock.svelte'
   import {
@@ -12,9 +14,8 @@
     settingsStore,
     type ClockMode,
   } from '@/settings/index.svelte'
-  import { onPageVisible } from '@/utils/visibility'
 
-  const ONE_MINUTE = 60 * 1000 // in ms
+  const ONE_MINUTE = minutes(1)
 
   const props: { clockMode?: ClockMode } = $props()
 

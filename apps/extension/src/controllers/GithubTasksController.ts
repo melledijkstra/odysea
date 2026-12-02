@@ -1,10 +1,9 @@
-import { Octokit } from '@octokit/rest'
+import { GithubApiClient } from '@melledijkstra/api'
 import type { AuthClient } from '@melledijkstra/auth'
+import { Logger, type ILogger } from '@melledijkstra/toolbox'
 import { authState } from '@/oauth2/auth.state.svelte'
 import type { Task, TaskList } from '@/modules/tasks/types'
 import type { TaskControllerInterface } from './TaskController.interface'
-import type { ILogger } from '@/interfaces/logger.interface'
-import { Logger } from '@/logger'
 import { addNotification } from '@/stores/notifications.svelte'
 
 type GithubIssueData = {
@@ -31,7 +30,7 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
   defaultListId = 'assigned'
   logger: Logger
   public readonly auth: AuthClient
-  private octokit: Octokit | null = null
+  private readonly api: GithubApiClient
 
   private readonly TASK_LISTS: TaskList[] = [
     { id: 'assigned', title: 'Assigned to me' },
@@ -42,15 +41,7 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
   constructor() {
     this.logger = new Logger('GithubTasksController')
     this.auth = authState.clients.github
-  }
-
-  private async getOctokit(): Promise<Octokit | null> {
-    if (this.octokit) return this.octokit
-    const token = await this.auth.getAuthToken(false)
-    if (token) {
-      this.octokit = new Octokit({ auth: token })
-    }
-    return this.octokit
+    this.api = new GithubApiClient(this.auth)
   }
 
   async authenticate(): Promise<boolean> {
@@ -62,7 +53,7 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
   }
 
   async initialize() {
-    await this.getOctokit()
+    await this.isAuthenticated()
   }
 
   async isEnabled(): Promise<boolean> {
@@ -75,12 +66,6 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
   }
 
   async getTasks(taskListId?: string): Promise<Task[]> {
-    const octokit = await this.getOctokit()
-    if (!octokit) {
-      this.logger.error('Octokit not initialized')
-      return []
-    }
-
     let query = 'is:issue is:open archived:false'
     if (taskListId === 'assigned') {
       query += ' assignee:@me'
@@ -91,12 +76,9 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
     }
 
     try {
-      const response = await octokit.search.issuesAndPullRequests({
-        q: query,
-        per_page: 50,
-      })
+      const issues = await this.api.searchIssues(query, 50)
 
-      return response.data.items.map((issue) => {
+      return issues.map((issue) => {
         const repoUrlParts = issue.repository_url.split('/')
         const repo = repoUrlParts.pop()!
         const owner = repoUrlParts.pop()!
@@ -121,41 +103,33 @@ export class GithubTasksController implements TaskControllerInterface, ILogger {
   }
 
   async setTaskStatus(taskId: string, status: boolean): Promise<boolean> {
-    const octokit = await this.getOctokit()
-    if (!octokit) return false
     const target = githubDataFromId(taskId)
-    try {
-      await octokit.issues.update({
-        owner: target.owner,
-        repo: target.repo,
-        issue_number: target.number,
-        state: status ? 'closed' : 'open',
-      })
-      return true
-    } catch (e) {
-      this.logger.error(e)
+    const updated = await this.api.updateIssue(
+      target.owner,
+      target.repo,
+      target.number,
+      { state: status ? 'closed' : 'open' }
+    )
+    if (!updated) {
       addNotification('Failed to update issue status', 'error')
       return false
     }
+    return true
   }
 
   async updateTask(task: Task): Promise<boolean> {
-    const octokit = await this.getOctokit()
-    if (!octokit) return false
     const target = githubDataFromId(task.id)
-    try {
-      await octokit.issues.update({
-        owner: target.owner,
-        repo: target.repo,
-        issue_number: target.number,
-        title: task.title,
-      })
-      return true
-    } catch (e) {
-      this.logger.error(e)
+    const updated = await this.api.updateIssue(
+      target.owner,
+      target.repo,
+      target.number,
+      { title: task.title }
+    )
+    if (!updated) {
       addNotification('Failed to update issue', 'error')
       return false
     }
+    return true
   }
 
   async deleteTask(taskId: string): Promise<boolean> {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import TaskList from '@/components/atoms/tasks/TaskList.svelte'
-  import ScrollArea from '@melledijkstra/ui/svelte/ScrollArea.svelte'
+  import { ScrollArea } from '@melledijkstra/ui/svelte'
   import type { TaskControllerInterface } from '@/controllers/TaskController.interface'
   import { useTasksQuery, useTasksListQuery } from '@/queries/tasks'
   import type { Task } from '@/modules/tasks/types'

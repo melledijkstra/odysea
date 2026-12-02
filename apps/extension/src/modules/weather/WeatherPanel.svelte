@@ -1,8 +1,6 @@
 <script lang="ts">
   import { Tabs } from 'bits-ui'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
-  import IconButton from '@melledijkstra/ui/svelte/IconButton.svelte'
+  import { Icon, IconButton, PopPanel } from '@melledijkstra/ui/svelte'
   import { mdiMapMarkerOutline, mdiRefresh } from '@mdi/js'
   import type {
     DailyWeather,

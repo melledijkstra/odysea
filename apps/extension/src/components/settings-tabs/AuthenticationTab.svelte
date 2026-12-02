@@ -1,16 +1,19 @@
 <script lang="ts">
   import { settingsStore, settings } from '@/settings/index.svelte'
-  import AuthButton from '@/components/AuthButton.svelte'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Spinner from '@melledijkstra/ui/svelte/Spinner.svelte'
+  import { OAUTH_PROVIDERS, type OAuthProvider } from '@melledijkstra/auth'
+  import {
+    AuthButton,
+    Card,
+    Input,
+    Spinner,
+    Toggle,
+  } from '@melledijkstra/ui/svelte'
   import { Logger } from '@/logger'
-  import { authState, type OAuthProvider } from '@/oauth2/auth.state.svelte'
-  import Card from '@melledijkstra/ui/svelte/Card.svelte'
+  import { authState } from '@/oauth2/auth.state.svelte'
   import {
     getAllGoogleServiceScopes,
     scopeRegistry,
   } from '@/oauth2/scope-registry'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
   import { clearAccountCache } from '@/queries/account'
   import { queryClient } from '@/queryClient'
 
@@ -126,8 +129,7 @@
     <Spinner class="text-gray-400" />
   </div>
 {:then}
-  {#each Object.keys(authState.providers) as key (key)}
-    {@const provider = key as OAuthProvider}
+  {#each OAUTH_PROVIDERS as provider (provider)}
     {@const providerState = authState.providers[provider]}
 
     {#if provider === 'google'}
@@ -180,8 +182,8 @@
           ? `Granted scopes: ${providerState.scopes.join(', ')}`
           : 'No scopes granted'}
         class="w-full mt-4"
-        authenticated={providerState.isAuthenticated}
         {provider}
+        label={providerState.isAuthenticated ? 'Revoke Connection' : undefined}
         onclick={() =>
           providerState.isAuthenticated
             ? deauthenticate(provider)

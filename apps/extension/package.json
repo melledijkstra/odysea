@@ -49,7 +49,6 @@
     "@melledijkstra/storage": "workspace:*",
     "@melledijkstra/toolbox": "workspace:*",
     "@melledijkstra/ui": "workspace:*",
-    "@octokit/rest": "^22.0.1",
     "@tanstack/svelte-query": "^6.3.0",
     "@tanstack/svelte-query-devtools": "^6.3.0",
     "@supabase/supabase-js": "^2.112.4",

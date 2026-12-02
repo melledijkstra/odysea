@@ -1,11 +1,7 @@
 <script lang="ts">
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
+  import { Button, Icon, Input, Select, Toggle } from '@melledijkstra/ui/svelte'
   import { mdiClockPlusOutline } from '@mdi/js'
   import { trackers } from '../state.svelte'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Select from '@melledijkstra/ui/svelte/Select.svelte'
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
 
   const { onSubmitted }: { onSubmitted?: () => void } = $props()
 

@@ -66,14 +66,8 @@ export class UnsplashClient extends BaseUnsplashClient {
       host: settingsStore.network.serverlessHost || SERVERLESS_HOST_URL,
       query: settingsStore.ui.dailyImageQuery,
       collections: settingsStore.ui.dailyImageCollections,
+      extensionId: browser.runtime.id,
     }
-  }
-
-  // Override headers to append the Chrome Extension X-Extension-ID header
-  getHeaders(): Headers {
-    const headers = super.getHeaders()
-    headers.set('X-Extension-ID', browser.runtime.id)
-    return headers
   }
 
   isConfigMatch(cachedConfig?: ImageConfig): boolean {

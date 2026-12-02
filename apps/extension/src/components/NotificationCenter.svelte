@@ -3,7 +3,7 @@
     notifications,
     removeNotification,
   } from '@/stores/notifications.svelte'
-  import Notification from './atoms/Notification.svelte'
+  import { Notification } from '@melledijkstra/ui/svelte'
 
   const {
     position,

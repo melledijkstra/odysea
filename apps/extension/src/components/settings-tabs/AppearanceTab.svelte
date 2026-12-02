@@ -1,11 +1,12 @@
 <script lang="ts">
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Select, {
+  import {
+    Input,
+    Select,
     type SelectOption,
-  } from '@melledijkstra/ui/svelte/Select.svelte'
-  import TagInput from '@melledijkstra/ui/svelte/TagInput.svelte'
+    TagInput,
+    Toggle,
+  } from '@melledijkstra/ui/svelte'
   import { settings, settingsStore } from '@/settings/index.svelte'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
 
   const clockModeOptions: SelectOption[] = [
     { value: 'time', label: 'Digital' },

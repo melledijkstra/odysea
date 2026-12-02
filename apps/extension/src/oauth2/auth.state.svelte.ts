@@ -4,13 +4,18 @@ import {
   GithubAuthClient,
   SpotifyAuthClient,
   GoogleHealthAuthClient,
+  OAUTH_PROVIDERS,
+  GOOGLE_SCOPES,
+  GITHUB_SCOPES,
+  SPOTIFY_SCOPES,
+  type OAuthProvider,
 } from '@melledijkstra/auth'
 import browser, { type Storage } from 'webextension-polyfill'
 import { extensionAuth } from '@melledijkstra/extension'
 import { settings, settingsStore } from '@/settings/index.svelte'
 import { Logger } from '@/logger'
 
-export type OAuthProvider = 'google' | 'spotify' | 'github' | 'google-health'
+export { OAUTH_PROVIDERS, type OAuthProvider }
 
 const logger = new Logger('AuthState')
 
@@ -49,10 +54,10 @@ export class AuthState {
           clientId: settingsStore.apiKeys.google_client_id ?? '',
           clientSecret: settingsStore.apiKeys.google_client_secret,
           initialScope: [
-            'profile',
-            'email',
-            'openid',
-            'https://www.googleapis.com/auth/userinfo.profile',
+            GOOGLE_SCOPES.PROFILE,
+            GOOGLE_SCOPES.EMAIL,
+            GOOGLE_SCOPES.OPENID,
+            GOOGLE_SCOPES.USERINFO_PROFILE,
           ],
           extraParams: {
             include_granted_scopes: 'true',
@@ -69,7 +74,7 @@ export class AuthState {
         {
           clientId: settingsStore.apiKeys.github_client_id ?? '',
           clientSecret: settingsStore.apiKeys.github_client_secret,
-          initialScope: ['repo'],
+          initialScope: [GITHUB_SCOPES.REPO],
         },
         extensionAuth()
       ),
@@ -77,11 +82,11 @@ export class AuthState {
         {
           clientId: settingsStore.apiKeys.spotify ?? '',
           initialScope: [
-            'streaming',
-            'app-remote-control',
-            'user-read-playback-state',
-            'user-modify-playback-state',
-            'playlist-read-private',
+            SPOTIFY_SCOPES.STREAMING,
+            SPOTIFY_SCOPES.APP_REMOTE_CONTROL,
+            SPOTIFY_SCOPES.USER_READ_PLAYBACK_STATE,
+            SPOTIFY_SCOPES.USER_MODIFY_PLAYBACK_STATE,
+            SPOTIFY_SCOPES.PLAYLIST_READ_PRIVATE,
           ],
         },
         extensionAuth()
@@ -90,9 +95,7 @@ export class AuthState {
         {
           clientId: settingsStore.apiKeys.google_health_client_id ?? '',
           clientSecret: settingsStore.apiKeys.google_health_client_secret,
-          initialScope: [
-            'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
-          ],
+          initialScope: [GOOGLE_SCOPES.HEALTH_SLEEP_READONLY],
           extraParams: {
             include_granted_scopes: 'false',
           },

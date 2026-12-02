@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
+  import { Input, Toggle } from '@melledijkstra/ui/svelte'
   import { settings, settingsStore } from '@/settings/index.svelte'
 
   type NumericBreathingKey =

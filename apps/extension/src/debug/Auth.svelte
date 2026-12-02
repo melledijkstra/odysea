@@ -1,6 +1,7 @@
 <script lang="ts">
-  import AuthButton from '@/components/AuthButton.svelte'
-  import { authState, type OAuthProvider } from '@/oauth2/auth.state.svelte'
+  import { OAUTH_PROVIDERS } from '@melledijkstra/auth'
+  import { AuthButton } from '@melledijkstra/ui/svelte'
+  import { authState } from '@/oauth2/auth.state.svelte'
 </script>
 
 {#await authState.initialize() then}
@@ -17,10 +18,9 @@
       </tr>
     </thead>
     <tbody>
-      {#each Object.keys(authState.providers) as provider (provider)}
-        {@const providerKey = provider as OAuthProvider}
-        {@const providerState = authState.providers[providerKey]}
-        {@const client = authState.clients[providerKey]}
+      {#each OAUTH_PROVIDERS as provider (provider)}
+        {@const providerState = authState.providers[provider]}
+        {@const client = authState.clients[provider]}
         <tr
           class="bg-white dark:bg-gray-800 dark:border-gray-700 border-b last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-600"
         >
@@ -34,8 +34,10 @@
           >
           <td class="px-6 py-4 whitespace-nowrap">
             <AuthButton
-              provider={providerKey}
-              authenticated={providerState.isAuthenticated}
+              {provider}
+              label={providerState.isAuthenticated
+                ? 'Revoke Connection'
+                : undefined}
               onclick={() =>
                 providerState.isAuthenticated
                   ? client.revokeToken()

@@ -1,6 +1,10 @@
 <script lang="ts">
-  import { getMomentOfDay, repeatEvery } from '@melledijkstra/toolbox'
-  import { onPageVisible } from '@/utils/visibility'
+  import {
+    getMomentOfDay,
+    minutes,
+    onPageVisible,
+    repeatEvery,
+  } from '@melledijkstra/toolbox'
 
   type WelcomeProps = {
     name?: string
@@ -10,7 +14,7 @@
 
   const { name, onUsernameChange, onClearUsername }: WelcomeProps = $props()
 
-  const MINUTE = 60 * 1000
+  const MINUTE = minutes(1)
 
   let nameInput = $state('')
   let dayPart = $state(getMomentOfDay())

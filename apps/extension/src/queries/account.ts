@@ -27,7 +27,7 @@ export function useAccountQuery() {
       return null
     },
     enabled: authState.providers.google.isAuthenticated,
-    staleTime: 60 * 60 * 1000, // 1 hour
+    staleTime: hours(1),
   }))
 }
 

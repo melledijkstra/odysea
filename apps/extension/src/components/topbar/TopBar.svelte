@@ -6,9 +6,8 @@
   import MetricsPanel from '@/modules/trackers/MetricsPanel.svelte'
   import Account from './Account.svelte'
   import Metrics from './MetricsBar.svelte'
-  import MenuButton from '@melledijkstra/ui/svelte/MenuButton.svelte'
+  import { Icon, MenuButton } from '@melledijkstra/ui/svelte'
   import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
   import { Popover } from 'bits-ui'
 </script>
 

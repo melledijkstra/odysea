@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
+  import { Button } from '@melledijkstra/ui/svelte'
   import type { FocusSession } from '@/db/focus'
   import { getAllFocusSessions } from '@/db/focus'
   import type { Habit } from '@/db/habits'

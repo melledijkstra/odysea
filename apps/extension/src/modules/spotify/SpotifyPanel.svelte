@@ -4,9 +4,8 @@
   import MusicPlayer from '@/components/musicplayer/MusicPlayer.svelte'
   import { spotifyState } from './spotify.state.svelte'
   import { authState } from '@/oauth2/auth.state.svelte'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
+  import { AuthButton, PopPanel } from '@melledijkstra/ui/svelte'
   import type { PlaybackState } from 'MusicPlayer'
-  import AuthButton from '@/components/AuthButton.svelte'
 
   const {
     playbackState,

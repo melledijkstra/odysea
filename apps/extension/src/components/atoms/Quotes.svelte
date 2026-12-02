@@ -1,7 +1,7 @@
 <script lang="ts">
   import { quotesState } from '@/modules/quotes/quotes.state.svelte'
   import { addNotification } from '@/stores/notifications.svelte'
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
+  import { Icon } from '@melledijkstra/ui/svelte'
   import { mdiRefresh } from '@mdi/js'
 
   $effect(() => {

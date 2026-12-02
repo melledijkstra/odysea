@@ -1,10 +1,8 @@
 <script lang="ts">
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
+  import { Button, Icon, Input, Toggle } from '@melledijkstra/ui/svelte'
+  import { formatDate } from '@melledijkstra/toolbox'
   import { trackers } from '../state.svelte'
   import { mdiCalendarPlusOutline } from '@mdi/js'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
 
   const { onSubmitted }: { onSubmitted?: () => void } = $props()
 
@@ -13,7 +11,7 @@
   let inputPinned = $state(false)
 
   function getToday(): string {
-    return new Date().toISOString()?.split('T')[0]
+    return formatDate(new Date())
   }
 
   function resetForm() {

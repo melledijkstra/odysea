@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
+  import { Button, Input } from '@melledijkstra/ui/svelte'
   import type { Note } from '@/db/notes'
   import type { Insertable } from '@melledijkstra/storage'
 

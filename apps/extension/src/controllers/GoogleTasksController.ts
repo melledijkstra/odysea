@@ -1,5 +1,5 @@
 import { GoogleTasksApiClient } from '@melledijkstra/api'
-import type { ILogger } from '@/interfaces/logger.interface'
+import type { ILogger } from '@melledijkstra/toolbox'
 import { Logger } from '@/logger'
 import type { AuthClient } from '@melledijkstra/auth'
 import { authState } from '@/oauth2/auth.state.svelte'
@@ -40,9 +40,8 @@ export class GoogleTasksController implements TaskControllerInterface, ILogger {
 
   async isEnabled(): Promise<boolean> {
     const isAuthenticated = await this.isAuthenticated()
-    const grantedScopes = await this.auth.getGrantedScopes()
-    const allScopesGranted = scopeRegistry['tasks'].scopes.every((scope) =>
-      grantedScopes.includes(scope)
+    const allScopesGranted = await this.auth.hasGrantedScopes(
+      scopeRegistry['tasks'].scopes
     )
     return isAuthenticated && allScopesGranted
   }

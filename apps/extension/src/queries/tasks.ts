@@ -1,4 +1,5 @@
 import type { TaskControllerInterface } from '@/controllers/TaskController.interface'
+import { minutes } from '@melledijkstra/toolbox'
 import { createQuery } from '@tanstack/svelte-query'
 
 export interface TaskListQueryParams {
@@ -14,7 +15,7 @@ export function useTasksListQuery(getParams: () => TaskListQueryParams) {
       queryKey: ['tasks', providerId, 'lists'],
       queryFn: async () => await controller.getTaskLists(),
       enabled: !!providerId && enabled,
-      staleTime: 5 * 60 * 1000,
+      staleTime: minutes(5),
     }
   })
 }
@@ -31,7 +32,7 @@ export function useTasksQuery(getParams: () => TasksQueryParams) {
       queryKey: ['tasks', providerId, 'tasks', taskListId],
       queryFn: async () => await controller.getTasks(taskListId),
       enabled: !!taskListId && enabled,
-      staleTime: 5 * 60 * 1000,
+      staleTime: minutes(5),
     }
   })
 }

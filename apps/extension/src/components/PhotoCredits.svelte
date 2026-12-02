@@ -3,10 +3,12 @@
   import { background, setBackgroundImage } from '@/stores/background.svelte'
   import { settingsStore } from '@/settings/index.svelte'
   import { Logger } from '@/logger'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
-  import Spinner from '@melledijkstra/ui/svelte/Spinner.svelte'
-  import IconUnsplash from '@/icons/IconUnsplash.svelte'
+  import {
+    Icon,
+    IconUnsplash,
+    PopPanel,
+    Spinner,
+  } from '@melledijkstra/ui/svelte'
   import { Popover } from 'bits-ui'
   import {
     mdiCameraRetakeOutline,

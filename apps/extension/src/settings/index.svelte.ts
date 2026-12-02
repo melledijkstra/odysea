@@ -1,7 +1,7 @@
 import browser, { type Storage } from 'webextension-polyfill'
 import type { ModuleID } from '@/modules'
 import { Logger } from '@/logger'
-import type { ILogger } from '@/interfaces/logger.interface'
+import type { ILogger } from '@melledijkstra/toolbox'
 
 let changeListenersSet = false
 

@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
+  import { Icon, PopPanel } from '@melledijkstra/ui/svelte'
   import SettingsMenu from '@/components/SettingsMenu.svelte'
   import { Popover } from 'bits-ui'
   import { mdiTuneVertical } from '@mdi/js'

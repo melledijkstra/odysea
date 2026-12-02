@@ -1,11 +1,8 @@
 <script lang="ts">
-  import IconButton from '@melledijkstra/ui/svelte/IconButton.svelte'
+  import { Button, IconButton, Input, PopPanel } from '@melledijkstra/ui/svelte'
   import { habits } from '@/stores/habits.svelte'
   import { mdiProgressCheck } from '@mdi/js'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
   import { Popover } from 'bits-ui'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
 
   let newHabit = $state('')
 

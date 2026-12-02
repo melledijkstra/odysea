@@ -4,6 +4,7 @@ import {
   type DailyForecastItem,
   type HourlyForecastItem,
 } from '@melledijkstra/api'
+import { days, hours, minutes } from '@melledijkstra/toolbox'
 import { settingsStore } from '@/settings/index.svelte'
 import { createQuery } from '@tanstack/svelte-query'
 import type { usePositionQuery } from './position'
@@ -28,7 +29,7 @@ export function useWeatherQuery(
       return info ?? null
     },
     enabled: Boolean(positionQuery?.data && settingsStore.apiKeys.weather),
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: minutes(10),
   }))
 }
 
@@ -52,7 +53,7 @@ export function useLocationNameQuery(
       positionQuery?.data &&
       (positionQuery.data.locationInfo?.city || settingsStore.apiKeys.weather)
     ),
-    staleTime: 24 * 60 * 60 * 1000, // 24 hours
+    staleTime: days(1),
   }))
 }
 
@@ -75,7 +76,7 @@ export function useHourlyForecastQuery(
     enabled:
       Boolean(positionQuery?.data && settingsStore.apiKeys.weather) &&
       enabled(),
-    staleTime: 30 * 60 * 1000, // 30 minutes
+    staleTime: minutes(30),
   }))
 }
 
@@ -98,6 +99,6 @@ export function useDailyForecastQuery(
     enabled:
       Boolean(positionQuery?.data && settingsStore.apiKeys.weather) &&
       enabled(),
-    staleTime: 60 * 60 * 1000, // 1 hour
+    staleTime: hours(1),
   }))
 }

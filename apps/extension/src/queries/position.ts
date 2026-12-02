@@ -3,6 +3,7 @@ import {
   type GeoPositionResponse,
   getCurrentPosition,
 } from '@melledijkstra/api'
+import { hours } from '@melledijkstra/toolbox'
 import { createQuery } from '@tanstack/svelte-query'
 
 export function usePositionQuery() {
@@ -21,6 +22,6 @@ export function usePositionQuery() {
       }
       throw new Error('Failed to get position')
     },
-    staleTime: 60 * 60 * 1000, // 1 hour
+    staleTime: hours(1),
   }))
 }

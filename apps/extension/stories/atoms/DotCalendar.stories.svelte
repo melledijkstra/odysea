@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf'
-  import DotCalendar from '@/components/atoms/DotCalendar.svelte'
+  import { DotCalendar } from '@melledijkstra/ui/svelte'
 
   const { Story } = defineMeta({
     title: 'Atoms/Calendar/DotCalendar',

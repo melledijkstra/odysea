@@ -1,10 +1,11 @@
 <script lang="ts">
-  import AuthButton from '@/components/AuthButton.svelte'
+  import { AuthButton, PopPanel } from '@melledijkstra/ui/svelte'
   import { GoogleTasksController } from '@/controllers/GoogleTasksController'
   import { GithubTasksController } from '@/controllers/GithubTasksController'
-  import PopPanel from '@melledijkstra/ui/svelte/PopPanel.svelte'
   import TasksPanelContent from './TasksPanelContent.svelte'
   import { addNotification } from '@/stores/notifications.svelte'
+  import { GITHUB_SCOPES } from '@melledijkstra/auth'
+  import { getErrorMessage } from '@melledijkstra/toolbox'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { TASKS_SCOPE } from '@/oauth2/scope-registry'
 
@@ -19,7 +20,7 @@
   let providerState = $derived(authState.providers[activeProvider])
   let isAuthenticating = $state(false)
   let requiredScopes = $derived(
-    activeProvider === 'google' ? [TASKS_SCOPE] : ['repo']
+    activeProvider === 'google' ? [TASKS_SCOPE] : [GITHUB_SCOPES.REPO]
   )
 
   const googleController = new GoogleTasksController()
@@ -37,7 +38,7 @@
       await activeController.authenticate()
     } catch (e: unknown) {
       console.error('Authentication error:', e)
-      const errorMessage = e instanceof Error ? e.message : 'Unknown error'
+      const errorMessage = getErrorMessage(e)
       addNotification(`Authentication failed: ${errorMessage}`, 'error')
     } finally {
       isAuthenticating = false
@@ -98,7 +99,8 @@
     </p>
     <AuthButton
       provider={activeProvider}
-      isLoading={isAuthenticating}
+      disabled={isAuthenticating}
+      label={isAuthenticating ? 'Connecting...' : undefined}
       onclick={triggerAuthFlow}
     />
   {/if}

@@ -1,7 +1,14 @@
 import { vi } from 'vitest'
-import browser from '@/mocks/webextension-polyfill'
+
+const browser = await vi.hoisted(async () => {
+  const { createWebExtensionMock } =
+    await import('@melledijkstra/extension/testing')
+  return createWebExtensionMock()
+})
 
 vi.stubGlobal('browser', browser)
 vi.stubGlobal('chrome', browser)
 
-vi.mock('webextension-polyfill')
+vi.mock('webextension-polyfill', () => ({
+  default: browser,
+}))

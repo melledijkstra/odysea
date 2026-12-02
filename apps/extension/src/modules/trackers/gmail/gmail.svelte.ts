@@ -4,7 +4,7 @@ import { WebLocalStorage } from '@melledijkstra/storage'
 import { GMAIL_SCOPE } from '@/oauth2/scope-registry'
 import { authState } from '@/oauth2/auth.state.svelte'
 import { GoogleGmailApiClient } from '@melledijkstra/api'
-import { repeatEvery } from '@melledijkstra/toolbox'
+import { minutes, repeatEvery, seconds } from '@melledijkstra/toolbox'
 import { untrack } from 'svelte'
 
 const STORAGE_KEY = 'google::gmail_unread'
@@ -56,7 +56,7 @@ export class Gmail extends Tracker implements GmailTracker {
           console.error('Error fetching Gmail data:', error)
         })
       }
-    }, 60 * 1000)
+    }, minutes(1))
   }
 
   override destroy() {
@@ -88,7 +88,7 @@ export class Gmail extends Tracker implements GmailTracker {
 
     try {
       this.unread = await this.client.getUnreadCount('INBOX')
-      await this.cache.set(STORAGE_KEY, this.unread, 30 * 1000)
+      await this.cache.set(STORAGE_KEY, this.unread, seconds(30))
     } catch (error) {
       console.error('Error fetching Gmail data:', error)
     }

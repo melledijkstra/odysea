@@ -1,3 +1,4 @@
+import { minutes } from '@melledijkstra/toolbox'
 import { QueryClient } from '@tanstack/svelte-query'
 
 declare global {
@@ -11,7 +12,7 @@ export const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: true,
       // General default config for extension data, can be overridden per query
-      staleTime: 60 * 1000,
+      staleTime: minutes(1),
     },
   },
 })

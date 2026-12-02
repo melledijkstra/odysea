@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
+  import { Icon } from '@melledijkstra/ui/svelte'
   import {
     mdiEyeOutline,
     mdiGauge,
