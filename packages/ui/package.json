@@ -16,6 +16,8 @@
   "exports": {
     "./svelte": "./src/svelte/index.ts",
     "./svelte/*": "./src/svelte/*",
+    "./utils": "./src/utils/index.ts",
+    "./utils/*": "./src/utils/*",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {
@@ -23,6 +25,7 @@
   },
   "dependencies": {
     "@mdi/js": "catalog:",
+    "@melledijkstra/toolbox": "workspace:*",
     "bits-ui": "catalog:",
     "tailwind-animations": "catalog:"
   },
