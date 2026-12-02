@@ -73,6 +73,23 @@ function expandPath(rawPath: string, homeDir: string, baseDir: string): string {
   return path.resolve(baseDir, expandHomePath(rawPath, homeDir))
 }
 
+function resolvePathWithFallback(
+  envValue: unknown,
+  fileValue: unknown,
+  fallback: string,
+  homeDir: string,
+  cwd: string,
+  configDir: string
+): string {
+  const fromEnv = nonEmptyString(envValue)
+  if (fromEnv) return expandPath(fromEnv, homeDir, cwd)
+
+  const fromFile = nonEmptyString(fileValue)
+  if (fromFile) return expandPath(fromFile, homeDir, configDir)
+
+  return fallback
+}
+
 function parseNonEmptyScopes(value: unknown): string[] | undefined {
   const scopes = parseScopes(value)
   return scopes.length > 0 ? scopes : undefined
@@ -155,30 +172,33 @@ export function loadConfig(options: LoadConfigOptions = {}): LooperConfig {
     ? (fileConfig.google as RawGoogleConfigFile)
     : {}
 
-  const looperDataDirEnv = nonEmptyString(env['LOOPER_DATA_DIR'])
-  const fileDataDir = nonEmptyString(fileConfig.dataDir)
-  const dataDir = looperDataDirEnv
-    ? expandPath(looperDataDirEnv, homeDir, cwd)
-    : fileDataDir
-      ? expandPath(fileDataDir, homeDir, configDir)
-      : looperXdg.dataDir
+  const dataDir = resolvePathWithFallback(
+    env['LOOPER_DATA_DIR'],
+    fileConfig.dataDir,
+    looperXdg.dataDir,
+    homeDir,
+    cwd,
+    configDir
+  )
 
-  const looperWorkflowsDirEnv = nonEmptyString(env['LOOPER_WORKFLOWS_DIR'])
-  const fileWorkflowsDir = nonEmptyString(fileConfig.workflowsDir)
-  const workflowsDir = looperWorkflowsDirEnv
-    ? expandPath(looperWorkflowsDirEnv, homeDir, cwd)
-    : fileWorkflowsDir
-      ? expandPath(fileWorkflowsDir, homeDir, configDir)
-      : path.join(configDir, 'workflows')
+  const workflowsDir = resolvePathWithFallback(
+    env['LOOPER_WORKFLOWS_DIR'],
+    fileConfig.workflowsDir,
+    path.join(configDir, 'workflows'),
+    homeDir,
+    cwd,
+    configDir
+  )
 
   const appEnvFile = path.join(configDir, '.env')
-  const sharedSecretsFileEnv = nonEmptyString(env['ODYSEA_SECRETS_FILE'])
-  const fileSecretsFile = nonEmptyString(fileConfig.secretsFile)
-  const sharedSecretsFile = sharedSecretsFileEnv
-    ? expandPath(sharedSecretsFileEnv, homeDir, cwd)
-    : fileSecretsFile
-      ? expandPath(fileSecretsFile, homeDir, configDir)
-      : path.join(odyseaXdg.configDir, 'secrets.env')
+  const sharedSecretsFile = resolvePathWithFallback(
+    env['ODYSEA_SECRETS_FILE'],
+    fileConfig.secretsFile,
+    path.join(odyseaXdg.configDir, 'secrets.env'),
+    homeDir,
+    cwd,
+    configDir
+  )
 
   const appEnvVars = readEnvFile(appEnvFile)
   const sharedSecretsVars = readEnvFile(sharedSecretsFile)
