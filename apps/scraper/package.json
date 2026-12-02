@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@melledijkstra/toolbox": "workspace:*",
     "crawlee": "^3.18.2",
     "playwright": "catalog:",
     "turndown": "^7.2.4"
