@@ -169,6 +169,9 @@ export function mapCurrentWeather(
       current.sunset !== undefined
         ? formatTime(current.sunset, offset)
         : undefined,
+    observedAt: current.dt,
+    sunriseAt: current.sunrise,
+    sunsetAt: current.sunset,
     visibilityKm: Math.round((current.visibility / 1000) * 10) / 10,
     pressureHpa: current.pressure,
   }

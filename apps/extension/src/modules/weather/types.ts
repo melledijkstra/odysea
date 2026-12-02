@@ -14,9 +14,24 @@ export type WeatherDetails = {
   uviLevel: string
   sunriseTime?: string
   sunsetTime?: string
+  observedAt?: number
+  sunriseAt?: number
+  sunsetAt?: number
   visibilityKm: number
   pressureHpa: number
 }
+
+export type WeatherBackgroundVariant =
+  | 'clear-day'
+  | 'clear-night'
+  | 'sunrise'
+  | 'sunset'
+  | 'cloudy'
+  | 'rain'
+  | 'thunderstorm'
+  | 'snow'
+  | 'fog'
+  | 'default'
 
 export type HourlyWeather = {
   id: number
