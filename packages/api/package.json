@@ -19,6 +19,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./schemas": {
+      "import": {
+        "types": "./dist/schemas.d.mts",
+        "default": "./dist/schemas.mjs"
+      },
+      "require": {
+        "types": "./dist/schemas.d.cts",
+        "default": "./dist/schemas.cjs"
+      }
     }
   },
   "scripts": {
@@ -30,7 +40,8 @@
   "dependencies": {
     "@melledijkstra/auth": "workspace:*",
     "@melledijkstra/storage": "workspace:*",
-    "@melledijkstra/toolbox": "workspace:*"
+    "@melledijkstra/toolbox": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",
