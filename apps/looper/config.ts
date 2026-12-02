@@ -3,7 +3,15 @@ import os from 'node:os'
 import path from 'node:path'
 import dotenv from 'dotenv'
 import yaml from 'js-yaml'
-import { Logger } from '@melledijkstra/toolbox'
+import {
+  Logger,
+  getErrorMessage,
+  isRecord,
+  nonEmptyString,
+  parsePort,
+  parseScopes,
+} from '@melledijkstra/toolbox'
+import { expandHomePath, resolveXdgDirs } from '@melledijkstra/toolbox/node'
 
 const logger = new Logger('LooperConfig')
 
@@ -61,56 +69,13 @@ interface RawConfigFile {
 const DEFAULT_PORT = 5050
 const DEFAULT_GOOGLE_SCOPES = ['openid', 'profile', 'email']
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function nonEmptyString(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined
-  const trimmed = value.trim()
-  return trimmed.length > 0 ? trimmed : undefined
-}
-
 function expandPath(rawPath: string, homeDir: string, baseDir: string): string {
-  if (rawPath === '~') return homeDir
-  if (rawPath.startsWith('~/') || rawPath.startsWith('~\\')) {
-    return path.join(homeDir, rawPath.slice(2))
-  }
-  return path.resolve(baseDir, rawPath)
+  return path.resolve(baseDir, expandHomePath(rawPath, homeDir))
 }
 
-function parsePort(value: unknown): number | undefined {
-  if (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value > 0 &&
-    value <= 65535
-  ) {
-    return value
-  }
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
-    if (/^\d+$/.test(trimmed)) {
-      const parsed = Number.parseInt(trimmed, 10)
-      if (parsed > 0 && parsed <= 65535) return parsed
-    }
-  }
-  return undefined
-}
-
-function parseScopes(value: unknown): string[] | undefined {
-  if (Array.isArray(value)) {
-    const scopes = value
-      .map((item) => nonEmptyString(item))
-      .filter((item): item is string => item !== undefined)
-    return scopes.length > 0 ? scopes : undefined
-  }
-  const asString = nonEmptyString(value)
-  if (asString) {
-    const scopes = asString.split(/\s+/).filter(Boolean)
-    return scopes.length > 0 ? scopes : undefined
-  }
-  return undefined
+function parseNonEmptyScopes(value: unknown): string[] | undefined {
+  const scopes = parseScopes(value)
+  return scopes.length > 0 ? scopes : undefined
 }
 
 function readEnvFile(filePath: string): Record<string, string> {
@@ -119,8 +84,9 @@ function readEnvFile(filePath: string): Record<string, string> {
     const content = fs.readFileSync(filePath, 'utf8')
     return dotenv.parse(content)
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error(`Failed to read env file ${filePath}: ${message}`)
+    logger.error(
+      `Failed to read env file ${filePath}: ${getErrorMessage(error)}`
+    )
     return {}
   }
 }
@@ -145,8 +111,9 @@ function readConfigFile(filePath: string | null): RawConfigFile {
     }
     return parsed as RawConfigFile
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error(`Failed to parse config file ${filePath}: ${message}`)
+    logger.error(
+      `Failed to parse config file ${filePath}: ${getErrorMessage(error)}`
+    )
     return {}
   }
 }
@@ -173,17 +140,13 @@ export function loadConfig(options: LoadConfigOptions = {}): LooperConfig {
   const homeDir = options.homeDir ?? os.homedir()
   const cwd = options.cwd ?? process.cwd()
 
-  const xdgConfigHome = nonEmptyString(env['XDG_CONFIG_HOME'])
-    ? expandPath(env['XDG_CONFIG_HOME'] as string, homeDir, cwd)
-    : path.join(homeDir, '.config')
+  const looperXdg = resolveXdgDirs('looper', env, homeDir)
+  const odyseaXdg = resolveXdgDirs('odysea', env, homeDir)
 
-  const xdgDataHome = nonEmptyString(env['XDG_DATA_HOME'])
-    ? expandPath(env['XDG_DATA_HOME'] as string, homeDir, cwd)
-    : path.join(homeDir, '.local', 'share')
-
-  const configDir = nonEmptyString(env['LOOPER_CONFIG_DIR'])
-    ? expandPath(env['LOOPER_CONFIG_DIR'] as string, homeDir, cwd)
-    : path.join(xdgConfigHome, 'looper')
+  const looperConfigDirEnv = nonEmptyString(env['LOOPER_CONFIG_DIR'])
+  const configDir = looperConfigDirEnv
+    ? expandPath(looperConfigDirEnv, homeDir, cwd)
+    : looperXdg.configDir
 
   const configFile = findConfigFile(configDir)
   const fileConfig = readConfigFile(configFile)
@@ -192,24 +155,30 @@ export function loadConfig(options: LoadConfigOptions = {}): LooperConfig {
     ? (fileConfig.google as RawGoogleConfigFile)
     : {}
 
-  const dataDir = nonEmptyString(env['LOOPER_DATA_DIR'])
-    ? expandPath(env['LOOPER_DATA_DIR'] as string, homeDir, cwd)
-    : nonEmptyString(fileConfig.dataDir)
-      ? expandPath(fileConfig.dataDir as string, homeDir, configDir)
-      : path.join(xdgDataHome, 'looper')
+  const looperDataDirEnv = nonEmptyString(env['LOOPER_DATA_DIR'])
+  const fileDataDir = nonEmptyString(fileConfig.dataDir)
+  const dataDir = looperDataDirEnv
+    ? expandPath(looperDataDirEnv, homeDir, cwd)
+    : fileDataDir
+      ? expandPath(fileDataDir, homeDir, configDir)
+      : looperXdg.dataDir
 
-  const workflowsDir = nonEmptyString(env['LOOPER_WORKFLOWS_DIR'])
-    ? expandPath(env['LOOPER_WORKFLOWS_DIR'] as string, homeDir, cwd)
-    : nonEmptyString(fileConfig.workflowsDir)
-      ? expandPath(fileConfig.workflowsDir as string, homeDir, configDir)
+  const looperWorkflowsDirEnv = nonEmptyString(env['LOOPER_WORKFLOWS_DIR'])
+  const fileWorkflowsDir = nonEmptyString(fileConfig.workflowsDir)
+  const workflowsDir = looperWorkflowsDirEnv
+    ? expandPath(looperWorkflowsDirEnv, homeDir, cwd)
+    : fileWorkflowsDir
+      ? expandPath(fileWorkflowsDir, homeDir, configDir)
       : path.join(configDir, 'workflows')
 
   const appEnvFile = path.join(configDir, '.env')
-  const sharedSecretsFile = nonEmptyString(env['ODYSEA_SECRETS_FILE'])
-    ? expandPath(env['ODYSEA_SECRETS_FILE'] as string, homeDir, cwd)
-    : nonEmptyString(fileConfig.secretsFile)
-      ? expandPath(fileConfig.secretsFile as string, homeDir, configDir)
-      : path.join(xdgConfigHome, 'odysea', 'secrets.env')
+  const sharedSecretsFileEnv = nonEmptyString(env['ODYSEA_SECRETS_FILE'])
+  const fileSecretsFile = nonEmptyString(fileConfig.secretsFile)
+  const sharedSecretsFile = sharedSecretsFileEnv
+    ? expandPath(sharedSecretsFileEnv, homeDir, cwd)
+    : fileSecretsFile
+      ? expandPath(fileSecretsFile, homeDir, configDir)
+      : path.join(odyseaXdg.configDir, 'secrets.env')
 
   const appEnvVars = readEnvFile(appEnvFile)
   const sharedSecretsVars = readEnvFile(sharedSecretsFile)
@@ -250,8 +219,8 @@ export function loadConfig(options: LoadConfigOptions = {}): LooperConfig {
     `http://localhost:${port}/oauth/callback`
 
   const scopes =
-    parseScopes(resolveEnvVar('GOOGLE_SCOPES').value) ??
-    parseScopes(fileGoogle.scopes) ??
+    parseNonEmptyScopes(resolveEnvVar('GOOGLE_SCOPES').value) ??
+    parseNonEmptyScopes(fileGoogle.scopes) ??
     DEFAULT_GOOGLE_SCOPES
 
   return {

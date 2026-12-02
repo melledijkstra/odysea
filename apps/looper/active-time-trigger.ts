@@ -323,7 +323,7 @@ export class ActiveTimeTriggerManager implements TriggerManager {
   private poll(): void {
     if (!this.idleProvider) return
 
-    let idleSec = 0
+    let idleSec: number
     try {
       idleSec = this.idleProvider.getIdleSeconds()
     } catch (err) {
