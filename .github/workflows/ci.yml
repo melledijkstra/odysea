@@ -26,6 +26,9 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Rebuild native SQLite bindings
+        run: pnpm --filter @odysea/server rebuild sqlite3
+
       # Cache Turborepo build artifacts
       # This speeds up subsequent builds
       - name: Cache turbo build setup
