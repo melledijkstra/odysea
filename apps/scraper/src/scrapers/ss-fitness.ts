@@ -2,7 +2,7 @@ import { Dataset, PlaywrightCrawler, RequestQueue } from 'crawlee'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import TurndownService from 'turndown'
-import { slugify } from '../utils.js'
+import { slugify } from '@melledijkstra/toolbox'
 
 interface ScrapedArticle {
   pillar: string

@@ -13,18 +13,22 @@ The codebase is organized into two main directories: `apps/` for deployable appl
 - **`server`**: A Node.js + Express backend designed to run on a Raspberry Pi. It connects to a local SQLite database using Knex.js for persistent data storage.
 - **`cli`**: Command-line interface utilities for the ecosystem.
 - **`looper`**: A Node.js app which runs persistently in the background via native user services (`launchd` on macOS, `systemd --user` on Linux). It runs workflows on a schedule using XDG config/data directories (`~/.config/looper`, `~/.local/share/looper`).
+- **`scraper`**: A Node.js web scraping toolkit built with Crawlee, Playwright, and Turndown for extracting web content into structured datasets and Markdown files.
 
 ### Packages (`packages/`)
 
-Shared libraries intended for use across the apps:
+Shared libraries published/consumed under the `@melledijkstra/*` scope:
 
-- **`api`**: Shared API types or utilities.
-- **`auth`**: Authentication logic.
-- **`config`**: Shared configurations (ESLint, Prettier, TypeScript, etc.).
-- **`extension`**: Shared extension-specific utilities.
-- **`storage`**: Database and storage abstractions.
-- **`toolbox`**: General utility functions.
-- **`ui`**: Shared UI components.
+- **`api`** (`@melledijkstra/api`): Shared API base clients (`BaseClient`, `KeyBaseClient`, `TokenBaseClient`) and typed service clients for Geolocation, GitHub (`GithubApiClient`), Spotify, Unsplash (`UnsplashClient`), OpenWeatherMap, and Google APIs (Account, Gmail including `sendEmail`, Health, Photos, Tasks).
+- **`auth`** (`@melledijkstra/auth`): OAuth2 authentication client (`AuthClient`), CLI OAuth flow handler, and provider configurations (GitHub, Google, Google Health, Spotify).
+- **`config`** (`@melledijkstra/config`): Shared tooling configurations exported via subpaths:
+  - ESLint: `eslint/base.ts`, `eslint/node.ts`, `eslint/web.ts`, `eslint/svelte.ts`
+  - TypeScript: `tsconfig/base.json`, `tsconfig/node.json`
+  - Prettier (`prettier/base.ts`), Vitest (`vitest/base.ts`), tsdown (`tsdown/base.ts`), Svelte (`svelte/svelte.config.ts`), and Storybook (`storybook/preview.ts`)
+- **`extension`** (`@melledijkstra/extension`): Reusable browser extension utilities (navigation, tabs, messaging, auth flow handler, storage) and a `@melledijkstra/extension/testing` subpath (`createWebExtensionMock`) for Vitest mocks.
+- **`storage`** (`@melledijkstra/storage`): Storage and repository abstractions (`MemoryStorage`, `LocalStorage`, `WebCacheStorage`) plus a Node-specific `@melledijkstra/storage/node` subpath (`FileStorage`).
+- **`toolbox`** (`@melledijkstra/toolbox`): General utility functions (browser, date, error helpers such as `getErrorMessage`, `Logger`, `parsePort`, string helpers such as `slugify` and `capitalize`, timer/time utilities, weather helpers) plus a Node-specific `@melledijkstra/toolbox/node` subpath (XDG/path helpers).
+- **`ui`** (`@melledijkstra/ui`): Shared Svelte 5 UI components exported via `@melledijkstra/ui/svelte` (and `@melledijkstra/ui/styles.css`), built with Bits UI and TailwindCSS (including brand icons, `AnalogClock`, `AuthButton`, `DotCalendar`, `Tracker`, `Notification`, and core form/layout primitives).
 
 ## Preferred Technology Stack
 

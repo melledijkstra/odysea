@@ -1,11 +1,8 @@
 {
-  "extends": "@melledijkstra/config/tsconfig/base.json",
+  "extends": "@melledijkstra/config/tsconfig/node.json",
   "compilerOptions": {
     "moduleDetection": "force",
-    "module": "ESNext",
-    "noUnusedLocals": true,
-    "strictNullChecks": true,
-    "types": ["node"]
+    "noUnusedLocals": true
   },
   "include": ["."],
   "exclude": ["dist", "node_modules", ".turbo"]

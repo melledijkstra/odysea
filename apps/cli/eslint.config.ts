@@ -1,4 +1,3 @@
-import baseConfig from '@melledijkstra/config/eslint/base.ts'
+import nodeConfig from '@melledijkstra/config/eslint/node.ts'
 
-/** @type {import("eslint").Linter.Config} */
-export default baseConfig
+export default nodeConfig

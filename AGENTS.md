@@ -16,6 +16,7 @@ For domain knowledge, architectural details, and coding conventions, agents MUST
 - Don't silence eslint issues, instead try to tackle them and resolve the issue.
 - Don't prefix fire-and-forget async calls with `void` (e.g., `void fn()`); call them directly unless a lint rule explicitly requires it.
 - **Pure UI Components**: Keep UI components pure/presentational and decoupled from API clients, queries, or business logic. Pass plain props and callbacks from container components so UI components stay easy to test and render in Storybook.
+- **Test Scope**: Never create tests for logic that does not belong to the current package (e.g., utilities imported from another workspace package such as `@melledijkstra/toolbox`). Test logic in the package that owns and implements it.
 - **Test Fixtures**: Always store test fixtures in a `fixtures/` directory (e.g., `src/fixtures/`) rather than defining fixture payloads inline in test files.
 - **Dummy Data in Tests**: Always use dummy/placeholder information in tests, fixtures, and mocks (never real names, emails, usernames, or personal/repository data).
 

@@ -356,6 +356,9 @@ importers:
 
   apps/scraper:
     dependencies:
+      '@melledijkstra/toolbox':
+        specifier: workspace:*
+        version: link:../../packages/toolbox
       crawlee:
         specifier: ^3.18.2
         version: 3.18.2(@types/node@25.9.8)(playwright@1.63.0)
