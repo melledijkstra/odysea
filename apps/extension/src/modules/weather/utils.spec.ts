@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { SAMPLE_API_CURRENT_WEATHER } from '@/fixtures/weather'
 import {
   computeTempMarkerPercent,
   computeTempRangeBar,
@@ -6,6 +7,7 @@ import {
   formatHour,
   formatRelativeUpdatedAt,
   formatTime,
+  mapCurrentWeather,
 } from './utils'
 
 describe('weather utils', () => {
@@ -55,5 +57,13 @@ describe('weather utils', () => {
     expect(computeTempMarkerPercent(20, 10, 30)).toBe(50)
     expect(computeTempMarkerPercent(5, 10, 30)).toBe(0)
     expect(computeTempMarkerPercent(15, 15, 15)).toBe(50)
+  })
+
+  it('maps current weather including observation, sunrise, and sunset timestamps', () => {
+    const details = mapCurrentWeather(SAMPLE_API_CURRENT_WEATHER)
+    expect(details.iconId).toBe('01d')
+    expect(details.observedAt).toBe(SAMPLE_API_CURRENT_WEATHER.dt)
+    expect(details.sunriseAt).toBe(SAMPLE_API_CURRENT_WEATHER.sunrise)
+    expect(details.sunsetAt).toBe(SAMPLE_API_CURRENT_WEATHER.sunset)
   })
 })

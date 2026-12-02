@@ -11,6 +11,7 @@
     WeatherTab,
   } from './types'
   import { weatherToMdiIcon } from './utils'
+  import WeatherBackground from './WeatherBackground.svelte'
   import WeatherTodayTab from './WeatherTodayTab.svelte'
   import WeatherForecastTab from './WeatherForecastTab.svelte'
 
@@ -52,8 +53,19 @@
   const activeTab = $derived<WeatherTab>(selectedTab ?? defaultTab)
 </script>
 
-<PopPanel align="end" panelProps={{ size: 'medium', class: 'overflow-hidden' }}>
-  <div class="flex flex-col h-full min-h-0 gap-3 text-black dark:text-white">
+<PopPanel
+  align="end"
+  panelProps={{ size: 'medium', class: 'relative overflow-hidden' }}
+>
+  <WeatherBackground
+    iconId={current.iconId}
+    observedAt={current.observedAt}
+    sunriseAt={current.sunriseAt}
+    sunsetAt={current.sunsetAt}
+  />
+  <div
+    class="relative z-10 flex flex-col h-full min-h-0 gap-3 text-black dark:text-white"
+  >
     <!-- Header & Current Hero -->
     <div class="shrink-0">
       <div class="flex items-center justify-between gap-2 mb-2">

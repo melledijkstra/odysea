@@ -1,8 +1,29 @@
+import type { CurrentWeather } from '@melledijkstra/api'
 import type {
   DailyWeather,
   HourlyWeather,
   WeatherDetails,
 } from '@/modules/weather/types'
+
+export const SAMPLE_API_CURRENT_WEATHER: CurrentWeather = {
+  dt: 1_700_040_000,
+  timezone: 'UTC',
+  timezoneOffset: 0,
+  temperature: 291.15,
+  feelsLike: 290.15,
+  description: 'clear sky',
+  icon: '01d',
+  humidity: 55,
+  pressure: 1016,
+  uvi: 4.5,
+  visibility: 10_000,
+  clouds: 10,
+  dewPoint: 282.15,
+  windSpeed: 4,
+  windDeg: 180,
+  sunrise: 1_700_020_000,
+  sunset: 1_700_063_200,
+}
 
 export const SAMPLE_WEATHER_DETAILS: WeatherDetails = {
   iconId: '02d',
@@ -41,6 +62,135 @@ export const SAMPLE_RAINY_WEATHER_DETAILS: WeatherDetails = {
   uviLevel: 'Low',
   visibilityKm: 4.5,
   pressureHpa: 998,
+}
+
+const SAMPLE_SUNRISE_UNIX = 1_700_020_000
+const SAMPLE_SUNSET_UNIX = SAMPLE_SUNRISE_UNIX + 12 * 3600
+
+export const SAMPLE_CLEAR_DAY_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '01d',
+  temperatureC: 24,
+  feelsLikeC: 25,
+  description: 'clear sky',
+  highC: 26,
+  lowC: 15,
+  humidity: 44,
+  uvi: 6.8,
+  uviLevel: 'High',
+  observedAt: SAMPLE_SUNRISE_UNIX + 6 * 3600,
+  sunriseAt: SAMPLE_SUNRISE_UNIX,
+  sunsetAt: SAMPLE_SUNSET_UNIX,
+}
+
+export const SAMPLE_CLEAR_NIGHT_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '01n',
+  temperatureC: 11,
+  feelsLikeC: 10,
+  description: 'clear sky',
+  highC: 19,
+  lowC: 9,
+  humidity: 68,
+  uvi: 0,
+  uviLevel: 'Low',
+  observedAt: SAMPLE_SUNSET_UNIX + 4 * 3600,
+  sunriseAt: SAMPLE_SUNRISE_UNIX,
+  sunsetAt: SAMPLE_SUNSET_UNIX,
+}
+
+export const SAMPLE_SUNRISE_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '01d',
+  temperatureC: 13,
+  feelsLikeC: 12,
+  description: 'clear sky',
+  highC: 22,
+  lowC: 11,
+  humidity: 72,
+  uvi: 1.2,
+  uviLevel: 'Low',
+  observedAt: SAMPLE_SUNRISE_UNIX + 10 * 60,
+  sunriseAt: SAMPLE_SUNRISE_UNIX,
+  sunsetAt: SAMPLE_SUNSET_UNIX,
+}
+
+export const SAMPLE_SUNSET_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '02d',
+  temperatureC: 19,
+  feelsLikeC: 18,
+  description: 'few clouds',
+  highC: 23,
+  lowC: 13,
+  humidity: 58,
+  uvi: 0.8,
+  uviLevel: 'Low',
+  observedAt: SAMPLE_SUNSET_UNIX - 10 * 60,
+  sunriseAt: SAMPLE_SUNRISE_UNIX,
+  sunsetAt: SAMPLE_SUNSET_UNIX,
+}
+
+export const SAMPLE_CLOUDY_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '04d',
+  temperatureC: 15,
+  feelsLikeC: 14,
+  description: 'overcast clouds',
+  highC: 17,
+  lowC: 10,
+  humidity: 76,
+  uvi: 2.0,
+  uviLevel: 'Low',
+}
+
+export const SAMPLE_THUNDERSTORM_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '11d',
+  temperatureC: 16,
+  feelsLikeC: 15,
+  description: 'thunderstorm with rain',
+  highC: 18,
+  lowC: 12,
+  windKmh: 42,
+  windGustKmh: 65,
+  humidity: 94,
+  uvi: 0.5,
+  uviLevel: 'Low',
+  visibilityKm: 3.2,
+  pressureHpa: 992,
+}
+
+export const SAMPLE_SNOW_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '13d',
+  temperatureC: -2,
+  feelsLikeC: -6,
+  description: 'light snow',
+  highC: 0,
+  lowC: -5,
+  windKmh: 18,
+  humidity: 84,
+  uvi: 0.6,
+  uviLevel: 'Low',
+  visibilityKm: 5.0,
+  pressureHpa: 1009,
+}
+
+export const SAMPLE_FOG_WEATHER_DETAILS: WeatherDetails = {
+  ...SAMPLE_WEATHER_DETAILS,
+  iconId: '50d',
+  temperatureC: 8,
+  feelsLikeC: 7,
+  description: 'mist',
+  highC: 11,
+  lowC: 5,
+  windKmh: 6,
+  humidity: 96,
+  uvi: 0.4,
+  uviLevel: 'Low',
+  visibilityKm: 1.2,
+  pressureHpa: 1022,
 }
 
 export const SAMPLE_HOURLY_WEATHER: HourlyWeather[] = [
