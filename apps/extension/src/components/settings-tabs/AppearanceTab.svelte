@@ -1,8 +1,17 @@
 <script lang="ts">
   import Input from '@melledijkstra/ui/svelte/Input.svelte'
+  import Select, {
+    type SelectOption,
+  } from '@melledijkstra/ui/svelte/Select.svelte'
   import TagInput from '@melledijkstra/ui/svelte/TagInput.svelte'
   import { settings, settingsStore } from '@/settings/index.svelte'
   import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
+
+  const clockModeOptions: SelectOption[] = [
+    { value: 'time', label: 'Digital' },
+    { value: 'percentage', label: 'Day Percentage' },
+    { value: 'analog', label: 'Analog' },
+  ]
 </script>
 
 <h1 class="mb-2 text-xl">Appearance Settings</h1>
@@ -26,6 +35,17 @@
     settings.saveSettingsToStorage()
   }}
 />
+
+<div class="mt-4 flex flex-col">
+  <Select
+    id="clock-mode"
+    name="clock-mode"
+    label="Clock Style"
+    options={clockModeOptions}
+    bind:value={settingsStore.ui.clockMode}
+    onchange={() => settings.saveSettingsToStorage()}
+  />
+</div>
 
 <Toggle
   label="Show quotes"

@@ -1,5 +1,4 @@
-import { loadEnv } from 'vite'
-import { defineConfig, defineProject } from 'vitest/config'
+import { defineConfig, loadEnv } from 'vite'
 import type { PluginOption } from 'vite'
 import { analyzer } from 'vite-bundle-analyzer'
 import tailwindcss from '@tailwindcss/vite'
@@ -72,14 +71,6 @@ const viteConfig = defineConfig(({ mode }) => ({
       '@': path.resolve(import.meta.dirname, '/src'),
     },
   },
-  ...defineProject({
-    test: {
-      environment: 'jsdom',
-      pool: 'vmThreads',
-      setupFiles: ['./test-setup.ts'],
-      exclude: ['**/node_modules/**', '**/dist/**', '**/tests/e2e/**'],
-    },
-  }),
 }))
 
 export default viteConfig

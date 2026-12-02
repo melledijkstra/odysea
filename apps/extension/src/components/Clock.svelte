@@ -1,63 +1,61 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte'
+  import AnalogClock from '@melledijkstra/ui/svelte/AnalogClock.svelte'
   import {
     repeatEvery,
     getTime,
     getTimePercentage,
   } from '@melledijkstra/toolbox'
+  import DigitalClock from '@/components/DigitalClock.svelte'
+  import {
+    CLOCK_MODES,
+    settings,
+    settingsStore,
+    type ClockMode,
+  } from '@/settings/index.svelte'
   import { onPageVisible } from '@/utils/visibility'
 
   const ONE_MINUTE = 60 * 1000 // in ms
 
-  type ClockMode = 'percentage' | 'time'
-
-  const CLOCK_STORAGE_KEY = 'clockMode'
-
   const props: { clockMode?: ClockMode } = $props()
 
-  let time = $state()
-  let mode = $state<ClockMode>()
-  let cancelTick = $state<() => void>()
-  let cleanup = $state<() => void>()
+  let localMode = $state<ClockMode | undefined>(undefined)
+  let time = $state('')
 
-  function getDisplayTime() {
-    return mode === 'time' ? getTime() : getTimePercentage()
-  }
+  const mode = $derived<ClockMode>(
+    localMode ?? props.clockMode ?? settingsStore.ui.clockMode
+  )
 
   function toggleMode() {
-    mode = mode === 'percentage' ? 'time' : 'percentage'
-    localStorage.setItem(CLOCK_STORAGE_KEY, mode)
-    time = getDisplayTime()
-  }
+    const nextIndex = (CLOCK_MODES.indexOf(mode) + 1) % CLOCK_MODES.length
+    const nextMode = CLOCK_MODES[nextIndex]
 
-  function startClock() {
-    // run the clock 1 time when executed, then update every second
-    time = getDisplayTime()
-
-    cancelTick = repeatEvery(() => {
-      time = getDisplayTime()
-    }, ONE_MINUTE)
-
-    cleanup = onPageVisible(() => {
-      time = getDisplayTime()
-    })
-  }
-
-  onMount(async () => {
-    // if parent is overriding clockMode then we shouldn't set it based on localStorage
     if (props.clockMode) {
-      mode = props.clockMode
-    } else {
-      const clockMode = localStorage.getItem(CLOCK_STORAGE_KEY) as ClockMode
-      mode = clockMode ?? 'time'
+      localMode = nextMode
+      return
     }
 
-    startClock()
-  })
+    settingsStore.ui.clockMode = nextMode
+    settings.saveSettingsToStorage()
+  }
 
-  onDestroy(() => {
-    cancelTick?.()
-    cleanup?.()
+  $effect(() => {
+    const currentMode = mode
+    if (currentMode === 'analog') {
+      return
+    }
+
+    const updateTime = () => {
+      time = currentMode === 'time' ? getTime() : getTimePercentage()
+    }
+
+    updateTime()
+    const cancelTick = repeatEvery(updateTime, ONE_MINUTE)
+    const cleanupVisibility = onPageVisible(updateTime)
+
+    return () => {
+      cancelTick()
+      cleanupVisibility()
+    }
   })
 </script>
 
@@ -65,10 +63,11 @@
   onclick={toggleMode}
   title="Toggle clock format"
   aria-label="Toggle clock format"
-  class={[
-    'font-sans',
-    'clock empty:min-h-32 time text-white text-10xl antialiased drop-shadow-lg text-shadow-lg/30 cursor-pointer',
-    // creates a shadow behind the text
-    'relative before:absolute before:inset-[-0.05em] before:bg-black/10 before:blur-xl before:rounded-lg before:z-[-1]',
-  ]}>{time}</button
+  class="clock inline-flex cursor-pointer items-center justify-center"
 >
+  {#if mode === 'analog'}
+    <AnalogClock size={220} class="mb-4 drop-shadow-lg" />
+  {:else}
+    <DigitalClock value={time} />
+  {/if}
+</button>
