@@ -1,7 +1,6 @@
 <script lang="ts">
   import { habits } from '@/stores/habits.svelte'
-  import Input from '@melledijkstra/ui/svelte/Input.svelte'
-  import Button from '@melledijkstra/ui/svelte/Button.svelte'
+  import { Button, Input } from '@melledijkstra/ui/svelte'
   import type { Habit } from '@/db/habits'
   import type { Insertable } from '@melledijkstra/storage'
 

@@ -4,7 +4,7 @@
   import { getPomodoroState } from './modules/focus/messages'
   import type { PomodoroState } from './modules/focus/types'
   import { Timer } from '@melledijkstra/toolbox'
-  import Spinner from '@melledijkstra/ui/svelte/Spinner.svelte'
+  import { Spinner } from '@melledijkstra/ui/svelte'
 
   let pomodoroState = $state<PomodoroState>()
 

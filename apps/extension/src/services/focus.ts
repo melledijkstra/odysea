@@ -9,12 +9,12 @@ import {
   stopPomodoro,
   switchMode,
 } from '@/modules/focus/messages'
-import { Timer } from '@melledijkstra/toolbox'
+import { Timer, minutes } from '@melledijkstra/toolbox'
 import type { Mode, PomodoroState } from '@/modules/focus/types'
 
-const WORK_DURATION = 25 * 60 * 1000
+const WORK_DURATION = minutes(25)
 // break duration defaults to five minutes
-const BREAK_DURATION = 5 * 60 * 1000
+const BREAK_DURATION = minutes(5)
 
 const browserAction = browser.action ?? browser.browserAction
 
@@ -27,6 +27,7 @@ export class FocusService implements BackgroundService {
   }
 
   private readonly timer: Timer
+  private unsubscribers: Array<() => void> = []
 
   constructor() {
     this.initialize()
@@ -43,19 +44,25 @@ export class FocusService implements BackgroundService {
   }
 
   wireEvents(): void {
-    startPomodoro.on(() => this.startPomodoro())
-    stopPomodoro.on(() => this.stopPomodoro())
-    getPomodoroState.on(() => this.getPomodoroState())
-    switchMode.on((mode) => this.switchMode(mode))
+    this.unsubscribers.push(
+      startPomodoro.on(() => this.startPomodoro()),
+      stopPomodoro.on(() => this.stopPomodoro()),
+      getPomodoroState.on(() => this.getPomodoroState()),
+      switchMode.on((mode) => this.switchMode(mode))
+    )
   }
 
   destroy(): void {
     this.timer.stop()
+    for (const unsubscribe of this.unsubscribers) {
+      unsubscribe()
+    }
+    this.unsubscribers = []
   }
 
   onTick(remainingTime: number) {
-    const currentMin = Math.floor(this.state.timeRemaining / (60 * 1000))
-    const newMin = Math.floor(remainingTime / (60 * 1000))
+    const currentMin = Math.floor(this.state.timeRemaining / minutes(1))
+    const newMin = Math.floor(remainingTime / minutes(1))
     // update when minutes pass, or when we are under one minute
     if (currentMin !== newMin || newMin < 1) {
       const badgeText =

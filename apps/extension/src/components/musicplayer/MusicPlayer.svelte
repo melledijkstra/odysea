@@ -9,8 +9,9 @@
   } from 'MusicPlayer'
   import type { Device } from '@melledijkstra/api'
   import ListSkeleton from './ListSkeleton.svelte'
-  import ScrollArea from '@melledijkstra/ui/svelte/ScrollArea.svelte'
+  import { ScrollArea } from '@melledijkstra/ui/svelte'
   import TrackList from './TrackList.svelte'
+  import { minutes } from '@melledijkstra/toolbox'
   import { createQuery } from '@tanstack/svelte-query'
 
   const {
@@ -30,7 +31,7 @@
   const playlistsQuery = createQuery(() => ({
     queryKey: ['musicplayer', 'playlists'],
     queryFn: () => controller.getPlaylists(),
-    staleTime: 5 * 60 * 1000,
+    staleTime: minutes(5),
   }))
 
   const tracksQuery = createQuery(() => ({
@@ -40,7 +41,7 @@
       return controller.getPlaylistItems(selectedPlaylist)
     },
     enabled: !!selectedPlaylist,
-    staleTime: 5 * 60 * 1000,
+    staleTime: minutes(5),
   }))
 
   function playPause() {

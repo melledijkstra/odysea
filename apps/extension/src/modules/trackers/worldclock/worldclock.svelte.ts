@@ -1,6 +1,9 @@
-import { repeatEvery } from '@melledijkstra/toolbox'
-import { renderTimezone } from '@melledijkstra/toolbox'
-import { onPageVisible } from '@/utils/visibility'
+import {
+  minutes,
+  onPageVisible,
+  renderTimezone,
+  repeatEvery,
+} from '@melledijkstra/toolbox'
 import { Tracker, type TrackerFactory } from '../tracker.svelte'
 import type { WorldClockTracker } from '../types'
 
@@ -19,7 +22,7 @@ export class WorldClock extends Tracker implements WorldClockTracker {
 
     this.cancelUpdater = repeatEvery(() => {
       this.tick++
-    }, 60 * 1000) // every minute
+    }, minutes(1))
 
     this.cancelVisibility = onPageVisible(() => {
       this.tick++

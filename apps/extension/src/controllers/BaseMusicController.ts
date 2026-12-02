@@ -1,4 +1,4 @@
-import type { ILogger } from '@/interfaces/logger.interface'
+import type { ILogger } from '@melledijkstra/toolbox'
 import { Logger } from '@/logger'
 import { playbackLoop } from '@melledijkstra/toolbox'
 import type {

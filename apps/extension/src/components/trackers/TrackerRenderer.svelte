@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { HTMLAttributes } from 'svelte/elements'
-  import { Tracker } from '@melledijkstra/ui/svelte'
-  import Toggle from '@melledijkstra/ui/svelte/Toggle.svelte'
+  import { Toggle, Tracker } from '@melledijkstra/ui/svelte'
   import type { Tracker as TrackerModel } from '@/modules/trackers/tracker.svelte'
 
   const {

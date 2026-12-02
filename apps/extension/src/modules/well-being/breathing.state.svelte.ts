@@ -1,4 +1,4 @@
-import { Timer, millisecondsToTime } from '@melledijkstra/toolbox'
+import { Timer, millisecondsToTime, minutes } from '@melledijkstra/toolbox'
 import { settingsStore } from '@/settings/index.svelte'
 import { resetTitle, setTitle } from '@/app-state.svelte'
 import { Logger } from '@/logger'
@@ -25,8 +25,7 @@ export class BreathingState {
   // Formatted time left
   timeLeft = $derived.by(() => {
     if (!this.active) {
-      const durationMs =
-        (settingsStore.breathing?.durationMinutes ?? 5) * 60 * 1000
+      const durationMs = minutes(settingsStore.breathing?.durationMinutes ?? 5)
       return millisecondsToTime(durationMs)
     }
     return millisecondsToTime(this.remainingTime)
@@ -62,8 +61,7 @@ export class BreathingState {
   })
 
   constructor() {
-    const durationMs =
-      (settingsStore.breathing?.durationMinutes ?? 5) * 60 * 1000
+    const durationMs = minutes(settingsStore.breathing?.durationMinutes ?? 5)
     this.timer = new Timer({
       duration: durationMs,
     })
@@ -160,8 +158,7 @@ export class BreathingState {
   }
 
   start() {
-    const durationMs =
-      (settingsStore.breathing?.durationMinutes ?? 5) * 60 * 1000
+    const durationMs = minutes(settingsStore.breathing?.durationMinutes ?? 5)
     this.timer.setDuration(durationMs)
     this.active = true
     this.phase = 'inhale'
@@ -176,8 +173,7 @@ export class BreathingState {
     this.phase = 'inhale'
     this.phaseSeconds = 0
     this.timer.stop()
-    const durationMs =
-      (settingsStore.breathing?.durationMinutes ?? 5) * 60 * 1000
+    const durationMs = minutes(settingsStore.breathing?.durationMinutes ?? 5)
     this.remainingTime = durationMs
     resetTitle()
   }

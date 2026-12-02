@@ -8,7 +8,7 @@
   } from '@/queries/weather'
   import { usePositionQuery } from '@/queries/position'
   import { mdiCloudOff } from '@mdi/js'
-  import IconButton from '@melledijkstra/ui/svelte/IconButton.svelte'
+  import { IconButton } from '@melledijkstra/ui/svelte'
   import WeatherInfo from './WeatherInfo.svelte'
   import WeatherInfoSkeleton from './WeatherInfoSkeleton.svelte'
   import WeatherPanel from './WeatherPanel.svelte'

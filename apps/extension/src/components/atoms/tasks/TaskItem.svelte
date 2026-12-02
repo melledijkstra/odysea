@@ -1,9 +1,7 @@
 <script lang="ts">
   import type { Task } from '@/modules/tasks/types'
-  import ContextMenu from '@melledijkstra/ui/svelte/ContextMenu.svelte'
-  import Icon from '@melledijkstra/ui/svelte/Icon.svelte'
+  import { ContextMenu, DropdownMenu, Icon } from '@melledijkstra/ui/svelte'
   import { mdiDotsVertical, mdiOpenInNew } from '@mdi/js'
-  import DropdownMenu from '@melledijkstra/ui/svelte/DropdownMenu.svelte'
 
   export type TaskItemProps = {
     open?: boolean

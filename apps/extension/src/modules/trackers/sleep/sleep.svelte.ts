@@ -4,7 +4,11 @@ import { WebLocalStorage } from '@melledijkstra/storage'
 import { SLEEP_SCOPE } from '@/oauth2/scope-registry'
 import { authState } from '@/oauth2/auth.state.svelte'
 import { GoogleHealthApiClient } from '@melledijkstra/api'
-import { repeatEvery } from '@melledijkstra/toolbox'
+import {
+  formatDurationMinutes,
+  hours,
+  repeatEvery,
+} from '@melledijkstra/toolbox'
 import { untrack } from 'svelte'
 
 const STORAGE_KEY = 'googlehealth::sleep_minutes'
@@ -48,16 +52,13 @@ export class Sleep extends Tracker implements SleepTracker {
       })
     })
 
-    this.cancelUpdater = repeatEvery(
-      () => {
-        if (this.authenticated) {
-          this.fetchData().catch((error) => {
-            console.error('Error fetching sleep data:', error)
-          })
-        }
-      },
-      60 * 60 * 1000
-    )
+    this.cancelUpdater = repeatEvery(() => {
+      if (this.authenticated) {
+        this.fetchData().catch((error) => {
+          console.error('Error fetching sleep data:', error)
+        })
+      }
+    }, hours(1))
   }
 
   override destroy() {
@@ -90,7 +91,7 @@ export class Sleep extends Tracker implements SleepTracker {
 
     try {
       this.minutes = await this.client.getSleep()
-      await this.cache.set(STORAGE_KEY, this.minutes, 60 * 60 * 1000)
+      await this.cache.set(STORAGE_KEY, this.minutes, hours(1))
     } catch (error) {
       console.error('Error fetching sleep data:', error)
     }
@@ -101,22 +102,7 @@ export class Sleep extends Tracker implements SleepTracker {
   }
 
   static formatSleepMinutes(minutes?: number): string {
-    if (minutes === undefined || minutes < 0) {
-      return 'No data'
-    }
-
-    const hours = Math.floor(minutes / 60)
-    const remainingMins = minutes % 60
-
-    if (remainingMins === 0) {
-      return `${hours}h`
-    }
-
-    if (hours > 0) {
-      return `${hours}h ${remainingMins}m`
-    }
-
-    return `${remainingMins}m`
+    return formatDurationMinutes(minutes)
   }
 
   formatValue(): string {

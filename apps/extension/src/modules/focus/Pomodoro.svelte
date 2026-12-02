@@ -1,6 +1,6 @@
 <script lang="ts">
   import browser from 'webextension-polyfill'
-  import { Timer } from '@melledijkstra/toolbox'
+  import { Timer, minutes } from '@melledijkstra/toolbox'
   import { onMount } from 'svelte'
   import {
     getPomodoroState,
@@ -36,9 +36,9 @@
 
   function onStateUpdate(state: PomodoroState) {
     // pState.timeRemaining is in milliseconds
-    const durationMinutes = Math.floor(state.duration / 60000)
-    const oldMinutes = Math.floor(pState.timeRemaining / 60000)
-    const newMinutes = Math.floor(state.timeRemaining / 60000)
+    const durationMinutes = Math.floor(state.duration / minutes(1))
+    const oldMinutes = Math.floor(pState.timeRemaining / minutes(1))
+    const newMinutes = Math.floor(state.timeRemaining / minutes(1))
     if (oldMinutes !== durationMinutes && oldMinutes > newMinutes) {
       onMinutePassed()
     }
@@ -65,11 +65,24 @@
     }
   }
 
-  onMount(async () => {
+  onMount(() => {
     audio.src = browser.runtime.getURL('audio/happy-bell.wav')
-    pState = await getPomodoroState.send()
-    stateUpdate.on(onStateUpdate)
-    pomodoroComplete.on(onComplete)
+    const offStateUpdate = stateUpdate.on(onStateUpdate)
+    const offComplete = pomodoroComplete.on(onComplete)
+
+    getPomodoroState
+      .send()
+      .then((state) => {
+        pState = state
+      })
+      .catch((error) => {
+        console.error('Failed to get pomodoro state:', error)
+      })
+
+    return () => {
+      offStateUpdate()
+      offComplete()
+    }
   })
 </script>
 

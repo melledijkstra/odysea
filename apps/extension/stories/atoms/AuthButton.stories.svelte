@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf'
-  import AuthButton from '@/components/AuthButton.svelte'
+  import { AuthButton } from '@melledijkstra/ui/svelte'
 
   const { Story } = defineMeta({
     title: 'Atoms/Buttons/Auth',

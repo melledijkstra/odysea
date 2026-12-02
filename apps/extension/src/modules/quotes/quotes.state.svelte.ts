@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '@/db/supabase'
 import { Logger } from '@/logger'
 import { WebLocalStorage } from '@melledijkstra/storage'
+import { getErrorMessage } from '@melledijkstra/toolbox'
 
 export type Quote = {
   id?: string | number
@@ -172,7 +173,7 @@ export class QuotesState {
         this.logger.log('Supabase returned 0 quotes, keeping fallback quotes')
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = getErrorMessage(err)
       this.logger.error('Unexpected error fetching quotes', err)
       this.error = message
     } finally {

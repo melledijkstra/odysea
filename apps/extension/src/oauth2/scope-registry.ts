@@ -1,9 +1,9 @@
-export const TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks'
-export const HEALTH_SCOPE =
-  'https://www.googleapis.com/auth/fitness.activity.read'
-export const SLEEP_SCOPE =
-  'https://www.googleapis.com/auth/googlehealth.sleep.readonly'
-export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
+import { GOOGLE_SCOPES } from '@melledijkstra/auth'
+
+export const TASKS_SCOPE = GOOGLE_SCOPES.TASKS
+export const HEALTH_SCOPE = GOOGLE_SCOPES.FITNESS_ACTIVITY_READ
+export const SLEEP_SCOPE = GOOGLE_SCOPES.HEALTH_SLEEP_READONLY
+export const GMAIL_SCOPE = GOOGLE_SCOPES.GMAIL_READONLY
 
 export type ScopeRegistry = {
   [key: string]: {
@@ -32,7 +32,7 @@ export const scopeRegistry: ScopeRegistry = {
   // },
   calendar: {
     icon: '/icons/google-calendar.svg',
-    scopes: ['https://www.googleapis.com/auth/calendar.calendars.readonly'],
+    scopes: [GOOGLE_SCOPES.CALENDAR_READONLY],
     message:
       'This app only reads your Google Calendar events.\n' +
       'It will not modify or delete any events.\n' +

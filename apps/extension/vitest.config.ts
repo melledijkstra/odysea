@@ -22,6 +22,11 @@ export default mergeConfig(
       pool: 'vmThreads',
       setupFiles: ['./test-setup.ts'],
       exclude: ['**/node_modules/**', '**/dist/**', '**/tests/e2e/**'],
+      server: {
+        deps: {
+          inline: [/@melledijkstra\/ui/, /bits-ui/],
+        },
+      },
     },
   })
 )

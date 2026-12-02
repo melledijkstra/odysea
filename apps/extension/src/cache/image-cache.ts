@@ -1,6 +1,6 @@
 import { DAILY_IMAGE_KEY, NEXT_IMAGE_KEY } from '@/constants'
 import { Logger } from '@/logger'
-import type { ILogger } from '@/interfaces/logger.interface'
+import type { ILogger } from '@melledijkstra/toolbox'
 import { ExtensionStorage } from '@melledijkstra/extension'
 import type { UnsplashResponse } from '@melledijkstra/api'
 

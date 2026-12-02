@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf'
-  import Notification from '@/components/atoms/Notification.svelte'
+  import { Notification } from '@melledijkstra/ui/svelte'
   import type { Notification as NotificationType } from '@/stores/notifications.svelte'
   import { mdiWifiOff } from '@mdi/js'
 
