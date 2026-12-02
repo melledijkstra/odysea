@@ -46,7 +46,3 @@ Shared libraries published/consumed under the `@melledijkstra/*` scope:
 3. **Environment Variables**: Sensitive data such as API keys must be loaded from environment variables (e.g., in `apps/serverless`).
 4. **Testing**: Add or update unit tests using `pnpm test` when modifying functionality.
 5. **Architecture Decisions**: Document significant structural changes in `docs/adr/`.
-
-## Known Schema Divergences
-
-- **`FocusSession` (`apps/server` vs `apps/extension`)**: `apps/server/src/types.ts` (`id`, `duration`, `task`, `created_at`, `updated_at`) and `apps/extension/src/db/focus.ts` (`id`, `topic?`, `startDateTime`, `endDateTime`, `totalDuration`, `habitId?`, `taskId?`, `tags?`) intentionally maintain separate schemas with no runtime integration today. Merging or unifying them is intentionally deferred until a dedicated schema ADR is written in `docs/adr/`.
