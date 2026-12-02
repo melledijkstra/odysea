@@ -71,38 +71,40 @@ const DEFAULT_MODULE_SETTINGS: { [key in ModuleID]: boolean } = {
   habits: false,
 }
 
-export const DEFAULT_SETTINGS: SettingsState = {
-  loaded: false,
-  network: {
-    serverlessHost: '',
-    databaseUri: '',
-  },
-  supabase: {
-    url: '',
-    anonKey: '',
-  },
-  modules: DEFAULT_MODULE_SETTINGS,
-  ui: {
-    showCurrentTask: false,
-    dailyImageQuery: 'landscape',
-    dailyImageCollections: [],
-    showQuotes: true,
-    clockMode: 'time',
-  },
-  apiKeys: {},
-  breathing: {
-    durationMinutes: 5,
-    inhaleSeconds: 5,
-    holdSeconds: 0,
-    exhaleSeconds: 7,
-    holdOutSeconds: 0,
-    soundOn: true,
-  },
+function createDefaultSettings(): SettingsState {
+  return {
+    loaded: false,
+    network: {
+      serverlessHost: '',
+      databaseUri: '',
+    },
+    supabase: {
+      url: '',
+      anonKey: '',
+    },
+    modules: { ...DEFAULT_MODULE_SETTINGS },
+    ui: {
+      showCurrentTask: false,
+      dailyImageQuery: 'landscape',
+      dailyImageCollections: [],
+      showQuotes: true,
+      clockMode: 'time',
+    },
+    apiKeys: {},
+    breathing: {
+      durationMinutes: 5,
+      inhaleSeconds: 5,
+      holdSeconds: 0,
+      exhaleSeconds: 7,
+      holdOutSeconds: 0,
+      soundOn: true,
+    },
+  }
 }
 
-export const settingsStore = $state<SettingsState>(
-  JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as SettingsState
-)
+export const DEFAULT_SETTINGS: SettingsState = createDefaultSettings()
+
+export const settingsStore = $state<SettingsState>(createDefaultSettings())
 
 export class Settings implements ILogger {
   logger = new Logger('settings')

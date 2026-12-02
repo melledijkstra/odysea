@@ -1,5 +1,4 @@
-import { loadEnv } from 'vite'
-import { defineConfig, defineProject } from 'vitest/config'
+import { defineConfig, loadEnv } from 'vite'
 import type { PluginOption } from 'vite'
 import { analyzer } from 'vite-bundle-analyzer'
 import tailwindcss from '@tailwindcss/vite'
@@ -20,11 +19,7 @@ function manifestTransformer(content: string, mode: string) {
 const determinePlugins = (mode: string): PluginOption[] => {
   const plugins: PluginOption[] = [
     tailwindcss(),
-    svelte(
-      mode === 'test'
-        ? { dynamicCompileOptions: () => ({ generate: 'client' }) }
-        : undefined
-    ),
+    svelte(),
     viteStaticCopy({
       targets: [
         {
@@ -72,19 +67,10 @@ const viteConfig = defineConfig(({ mode }) => ({
     },
   },
   resolve: {
-    conditions: mode === 'test' ? ['browser'] : undefined,
     alias: {
       '@': path.resolve(import.meta.dirname, '/src'),
     },
   },
-  ...defineProject({
-    test: {
-      environment: 'jsdom',
-      pool: 'vmThreads',
-      setupFiles: ['./test-setup.ts'],
-      exclude: ['**/node_modules/**', '**/dist/**', '**/tests/e2e/**'],
-    },
-  }),
 }))
 
 export default viteConfig
