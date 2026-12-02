@@ -53,6 +53,12 @@ export {
   default as ScrollArea,
   type ScrollAreaProps,
 } from './ScrollArea.svelte'
+export { default as SearchBar } from './SearchBar.svelte'
+export type {
+  SearchBarItem,
+  SearchBarItemSnippetProps,
+  SearchBarProps,
+} from './search-bar.ts'
 export {
   default as Select,
   type SelectOption,
