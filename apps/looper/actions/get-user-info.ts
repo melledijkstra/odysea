@@ -1,32 +1,24 @@
+import { GoogleAccountApiClient, type Account } from '@melledijkstra/api'
 import { Logger } from '@melledijkstra/toolbox'
+import type { ActionContext } from '../types/actions.js'
 
 const logger = new Logger('GetUserInfoAction')
 
-export interface UserInfo {
-  email?: string
-  name?: string
-}
-
-import type { ActionContext } from '../types/actions.ts'
+export type UserInfo = Account
 
 export async function getUserInfo(
   ctx: ActionContext,
   args: { token: string }
 ): Promise<UserInfo> {
   logger.log(`[${ctx.workflowName}] Fetching user info from Google...`)
-  const response = await fetch(
-    'https://www.googleapis.com/oauth2/v2/userinfo',
-    {
-      headers: { Authorization: `Bearer ${args.token}` },
-    }
-  )
+  const accountClient = new GoogleAccountApiClient(args.token)
+  const account = await accountClient.fetchAccountInfo()
 
-  if (!response.ok) {
-    const errorText = await response.text()
-    const details = `Google API returned error: ${response.status} ${errorText}`
-    logger.error(`Google API error: ${details}`)
+  if (!account) {
+    const details = 'Failed to fetch user info from Google API'
+    logger.error(details)
     throw new Error(details)
   }
 
-  return (await response.json()) as UserInfo
+  return account
 }

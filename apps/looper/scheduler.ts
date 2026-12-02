@@ -1,6 +1,6 @@
 import cron, { type ScheduledTask as CronTask } from 'node-cron'
 import { CronExpressionParser } from 'cron-parser'
-import { Logger } from '@melledijkstra/toolbox'
+import { Logger, getErrorMessage } from '@melledijkstra/toolbox'
 import chokidar from 'chokidar'
 import yaml from 'js-yaml'
 import fs from 'node:fs'
@@ -108,19 +108,8 @@ export class CronTriggerManager implements TriggerManager {
     if (!handle) return null
 
     try {
-      // @ts-ignore - Some versions of node-cron have this undocumented method
-      const nextRun = handle.getNextRun ? handle.getNextRun() : undefined
-      if (nextRun instanceof Date) {
-        return nextRun.toString()
-      } else if (
-        nextRun &&
-        typeof nextRun === 'object' &&
-        'toDate' in nextRun
-      ) {
-        return (nextRun as { toDate: () => Date }).toDate().toString()
-      } else if (nextRun) {
-        return new Date(nextRun as unknown as string | number).toString()
-      }
+      const nextRun = handle.getNextRun()
+      return nextRun ? nextRun.toString() : null
     } catch (err) {
       logger.error(
         `Error getting next run time for workflow "${workflow.id}":`,
@@ -233,8 +222,9 @@ export class WorkflowScheduler {
 
       this.registerWorkflow(workflow)
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error)
-      logger.error(`Error loading workflow ${filePath}: ${message}`)
+      logger.error(
+        `Error loading workflow ${filePath}: ${getErrorMessage(error)}`
+      )
     }
   }
 

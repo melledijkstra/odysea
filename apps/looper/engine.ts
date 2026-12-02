@@ -1,4 +1,4 @@
-import { Logger } from '@melledijkstra/toolbox'
+import { Logger, getErrorMessage } from '@melledijkstra/toolbox'
 import type { Workflow } from './types/workflow.js'
 import { actionRegistry } from './actions/registry.js'
 import type { ActionContext } from './types/actions.js'
@@ -76,7 +76,7 @@ export class WorkflowEngine {
         context[step.id] = { output: result }
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = getErrorMessage(error)
       logger.error(`Error in workflow ${workflow.id}: ${message}`)
       status = 'FAILED'
     }

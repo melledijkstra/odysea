@@ -72,13 +72,7 @@ app.get('/oauth/callback', async (req, res) => {
   }
 
   try {
-    const tokens = await authClient.validate(code, state)
-    const refreshToken = tokens.refreshToken ?? null
-    await authClient.cacheAuthToken(
-      tokens.accessToken,
-      refreshToken,
-      tokens.expiresAt
-    )
+    await authClient.exchangeCodeAndCache(code, state, config.google.scopes)
     res.send(`
       <html>
         <body style="font-family: sans-serif; text-align: center; padding-top: 50px;">

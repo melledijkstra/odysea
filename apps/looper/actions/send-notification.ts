@@ -1,6 +1,6 @@
 import notifier from 'node-notifier'
-import { Logger } from '@melledijkstra/toolbox'
-import type { ActionContext } from '../types/actions.ts'
+import { Logger, getErrorMessage } from '@melledijkstra/toolbox'
+import type { ActionContext } from '../types/actions.js'
 
 const logger = new Logger('Action:SendNotification')
 
@@ -30,8 +30,8 @@ export async function sendNotification(
 
     logger.log('Notification sent successfully.')
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = getErrorMessage(err)
     logger.error(`Failed to send notification: ${message}`, err)
-    throw new Error(`Failed to send notification: ${message}`)
+    throw new Error(`Failed to send notification: ${message}`, { cause: err })
   }
 }

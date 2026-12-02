@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalEnv": ["PORT", "CORS_ORIGIN", "DEV", "MODE", "CI", "NODE_ENV"],
+  "globalEnv": ["PORT", "CORS_ORIGIN", "DEV", "MODE", "CI", "NODE_ENV", "TZ"],
   "tasks": {
     "build": {
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
