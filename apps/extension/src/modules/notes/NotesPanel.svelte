@@ -8,11 +8,24 @@
 
   const controller = new NotesController(notes)
 
-  function onSubmitNote(note: Insertable<Note>) {
-    controller.addNote(note)
+  async function onCreateNote(note: Insertable<Note>): Promise<Note> {
+    return await controller.addNote(note)
+  }
+
+  async function onUpdateNote(note: Note): Promise<void> {
+    await controller.updateNote(note)
+  }
+
+  async function onDeleteNote(id: number): Promise<void> {
+    await controller.deleteNote(id)
   }
 </script>
 
-<PopPanel>
-  <NotesPanelContent notes={notes.items} {onSubmitNote} />
+<PopPanel panelProps={{ size: 'large', nopadding: true }}>
+  <NotesPanelContent
+    notes={notes.items}
+    {onCreateNote}
+    {onUpdateNote}
+    {onDeleteNote}
+  />
 </PopPanel>

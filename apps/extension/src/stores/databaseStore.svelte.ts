@@ -21,9 +21,10 @@ export class DbStore<T extends Identifiable> {
     this._items = await this.adapter.getAll()
   }
 
-  async add(item: Insertable<T>) {
+  async add(item: Insertable<T>): Promise<T> {
     const createdItem = await this.adapter.add(item)
     this._items.push(createdItem)
+    return createdItem
   }
 
   async remove(id: number) {
