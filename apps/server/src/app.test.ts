@@ -3,7 +3,7 @@ import type { Server } from 'node:http'
 import knex, { type Knex } from 'knex'
 import { Logger } from '@melledijkstra/toolbox'
 import { up as createInitialSchema } from '../migrations/20250412211018_initial_db_setup.ts'
-import { createApp } from './app.ts'
+import { createApp, DEFAULT_CORS_ORIGINS } from './app.ts'
 import type { FocusSession } from './types.ts'
 import {
   INVALID_SESSION_IDS,
@@ -64,6 +64,21 @@ describe('Odysea server', () => {
     it('returns 404 for non-GET methods on /status', async () => {
       const res = await fetch(`${baseUrl}/status`, { method: 'POST' })
       expect(res.status).toBe(404)
+    })
+
+    it('allows the default Chrome extension origin and rejects untrusted origins via CORS', async () => {
+      const allowedOrigin = DEFAULT_CORS_ORIGINS[0]
+      const allowedRes = await fetch(`${baseUrl}/status`, {
+        headers: { Origin: allowedOrigin },
+      })
+      expect(allowedRes.headers.get('access-control-allow-origin')).toBe(
+        allowedOrigin
+      )
+
+      const untrustedRes = await fetch(`${baseUrl}/status`, {
+        headers: { Origin: 'https://untrusted.example.com' },
+      })
+      expect(untrustedRes.headers.get('access-control-allow-origin')).toBeNull()
     })
   })
 

@@ -4,6 +4,10 @@ import type { Knex } from 'knex'
 import { getErrorMessage, isRecord, Logger } from '@melledijkstra/toolbox'
 import { createFocusSessionsRouter } from './routes/focus-sessions.ts'
 
+export const DEFAULT_CORS_ORIGINS = [
+  'chrome-extension://kaeibbjbbioodhkpgclmhdhnoggcikhi',
+]
+
 export interface CreateAppOptions {
   logger?: Logger
   corsOrigins?: string[]
@@ -20,7 +24,7 @@ function isHttpError(err: unknown): err is { status: number } {
 
 export function createApp(db: Knex, options: CreateAppOptions = {}): Express {
   const logger = options.logger ?? new Logger('server')
-  const corsOrigins = options.corsOrigins ?? []
+  const corsOrigins = options.corsOrigins ?? DEFAULT_CORS_ORIGINS
 
   const app = express()
   app.disable('x-powered-by')

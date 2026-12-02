@@ -6,11 +6,14 @@ import { db } from './db.ts'
 dotenv.config()
 
 const logger = new Logger('server')
-const corsOrigins = (process.env.CORS_ORIGIN ?? '')
+const envOrigins = (process.env.CORS_ORIGIN ?? '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean)
-const app = createApp(db, { logger, corsOrigins })
+const app = createApp(db, {
+  logger,
+  corsOrigins: envOrigins.length > 0 ? envOrigins : undefined,
+})
 const port = parsePort(process.env.PORT, 3000)
 
 app.listen(port, () => {
