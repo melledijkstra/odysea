@@ -261,8 +261,8 @@
         opacity="0.15"
       />
       <!-- Soft dusk cloud wisps -->
-      <ellipse cx="388" cy="72" rx="74" ry="14" fill="#fb7185" opacity="0.12" />
-      <ellipse cx="430" cy="96" rx="52" ry="10" fill="#a78bfa" opacity="0.12" />
+      <ellipse cx="380" cy="90" rx="8" ry="8" fill="#fb7185" opacity="0.12" />
+      <ellipse cx="350" cy="80" rx="5" ry="5" fill="#a78bfa" opacity="0.12" />
     </svg>
   {:else if variant === 'cloudy'}
     <svg
@@ -270,21 +270,21 @@
       preserveAspectRatio="xMidYMid slice"
       class="w-full h-full"
     >
-      <g class="fill-slate-500/15 dark:fill-slate-200/10">
+      <g class="fill-slate-500 opacity-15 dark:fill-slate-200 dark:opacity-10">
         <!-- Upper-right layered cloud silhouette -->
         <circle cx="382" cy="48" r="42" />
         <circle cx="426" cy="42" r="50" />
         <circle cx="472" cy="56" r="38" />
         <rect x="352" y="52" width="148" height="42" rx="21" />
       </g>
-      <g class="fill-slate-400/15 dark:fill-slate-300/8">
+      <g class="fill-slate-400 opacity-15 dark:fill-slate-300 dark:opacity-8">
         <!-- Mid-right drifting cloud -->
         <circle cx="292" cy="92" r="28" />
         <circle cx="326" cy="84" r="36" />
         <circle cx="364" cy="94" r="26" />
         <rect x="272" y="94" width="112" height="28" rx="14" />
       </g>
-      <g class="fill-slate-400/10 dark:fill-slate-200/6">
+      <g class="fill-slate-400 opacity-10 dark:fill-slate-200 dark:opacity-6">
         <!-- Subtle lower-left soft cloud -->
         <circle cx="64" cy="348" r="32" />
         <circle cx="104" cy="342" r="40" />
@@ -298,7 +298,7 @@
       class="w-full h-full"
     >
       <!-- Soft rain cloud canopy at top-right -->
-      <g class="fill-slate-500/16 dark:fill-slate-300/10">
+      <g class="fill-slate-500 opacity-16 dark:fill-slate-300 dark:opacity-10">
         <circle cx="356" cy="24" r="42" />
         <circle cx="410" cy="18" r="52" />
         <circle cx="468" cy="28" r="44" />
@@ -335,7 +335,7 @@
       </defs>
       <rect width="500" height="400" fill={`url(#${uid}-storm)`} />
       <!-- Storm cloud bank -->
-      <g class="fill-slate-700/20 dark:fill-slate-300/12">
+      <g class="fill-slate-700 opacity-20 dark:fill-slate-300 dark:opacity-12">
         <circle cx="336" cy="24" r="44" />
         <circle cx="394" cy="18" r="56" />
         <circle cx="458" cy="26" r="48" />
@@ -402,20 +402,67 @@
     <svg
       viewBox="0 0 500 400"
       preserveAspectRatio="xMidYMid slice"
-      class="w-full h-full"
+      class="w-full h-full text-slate-400 dark:text-slate-200"
+      aria-hidden="true"
     >
-      <!-- Soft layered horizontal misty bands -->
-      <g class="fill-slate-400/18 dark:fill-slate-200/10">
+      <defs>
+        <!-- Softens shapes into mist; generous bounds prevent filter clipping -->
+        <filter id="fog-blur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="24" />
+        </filter>
+
+        <!-- Heavier blur for distant background depth -->
+        <filter
+          id="fog-blur-heavy"
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+        >
+          <feGaussianBlur stdDeviation="40" />
+        </filter>
+
+        <!-- Ambient vertical haze -->
+        <linearGradient id="ambient-haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
+          <stop offset="55%" stop-color="currentColor" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="currentColor" stop-opacity="0.22" />
+        </linearGradient>
+
+        <!-- Horizontal fade so fog bands don't terminate abruptly -->
+        <linearGradient id="band-fade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
+          <stop offset="25%" stop-color="currentColor" stop-opacity="1" />
+          <stop offset="75%" stop-color="currentColor" stop-opacity="1" />
+          <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      <!-- Base atmospheric haze -->
+      <rect width="500" height="400" fill="url(#ambient-haze)" />
+
+      <!-- Distant, heavily diffused fog banks -->
+      <g filter="url(#fog-blur-heavy)" class="opacity-20 dark:opacity-12">
+        <ellipse cx="140" cy="110" rx="220" ry="55" fill="currentColor" />
+        <ellipse cx="380" cy="190" rx="240" ry="65" fill="currentColor" />
+        <ellipse cx="220" cy="310" rx="280" ry="70" fill="currentColor" />
+      </g>
+
+      <!-- Mid-ground layered misty bands -->
+      <g filter="url(#fog-blur)" class="opacity-25 dark:opacity-15">
         <path
-          d="M-20 72 Q125 54 260 74 T520 66 L520 104 Q370 118 240 100 T-20 108 Z"
+          fill="url(#band-fade)"
+          d="M-40 90 Q120 60 260 95 T540 80 L540 140 Q370 165 230 130 T-40 145 Z"
         />
         <path
-          d="M-20 166 Q150 148 310 172 T520 158 L520 198 Q360 212 200 192 T-20 202 Z"
-          opacity="0.8"
+          fill="url(#band-fade)"
+          opacity="0.75"
+          d="M-40 200 Q160 175 320 210 T540 190 L540 255 Q350 280 190 240 T-40 260 Z"
         />
         <path
-          d="M-20 264 Q140 246 290 270 T520 256 L520 296 Q350 310 180 288 T-20 298 Z"
-          opacity="0.65"
+          fill="url(#band-fade)"
+          opacity="0.6"
+          d="M-40 300 Q140 275 290 310 T540 295 L540 370 Q350 385 180 355 T-40 365 Z"
         />
       </g>
     </svg>
