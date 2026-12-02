@@ -1,3 +1,4 @@
+import { isRecord } from '@melledijkstra/toolbox'
 import type { Snippet } from 'svelte'
 import type { ClassValue } from 'svelte/elements'
 
@@ -70,10 +71,6 @@ export type SearchBarProps<T = SearchBarItem> = {
   onselect?: (item: T) => void
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
 export function defaultGetItemKey<T>(item: T, index: number): string | number {
   if (isRecord(item)) {
     const id = item['id']
@@ -99,37 +96,6 @@ export function defaultGetItemDescription<T>(item: T): string | undefined {
     return item['description']
   }
   return undefined
-}
-
-export function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false
-  }
-  const tagName = target.tagName
-  if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
-    return true
-  }
-  return (
-    target.isContentEditable ||
-    target.getAttribute('contenteditable') === 'true'
-  )
-}
-
-export function matchesShortcut(
-  event: KeyboardEvent,
-  shortcut: string,
-  shortcutMeta: boolean
-): boolean {
-  if (event.defaultPrevented || event.altKey) {
-    return false
-  }
-  if (event.key.toLowerCase() !== shortcut.toLowerCase()) {
-    return false
-  }
-  if (shortcutMeta) {
-    return event.metaKey || event.ctrlKey
-  }
-  return !event.metaKey && !event.ctrlKey
 }
 
 export function formatShortcutLabel(

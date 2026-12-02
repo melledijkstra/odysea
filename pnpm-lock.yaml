@@ -602,6 +602,9 @@ importers:
       '@mdi/js':
         specifier: 'catalog:'
         version: 7.4.47
+      '@melledijkstra/toolbox':
+        specifier: workspace:*
+        version: link:../toolbox
       bits-ui:
         specifier: 'catalog:'
         version: 2.19.4(@internationalized/date@3.12.2)(svelte@5.57.1(@typescript-eslint/types@8.73.0))

@@ -7,6 +7,7 @@ For domain knowledge, architectural details, and coding conventions, agents MUST
 ## Notes for AI Agents
 
 - **Respect Existing Conventions**: Follow the established patterns and structures in the repository as outlined in `CONTEXT.md`.
+- **Reuse Workspace Packages**: Before writing local helper functions or UI primitives, check existing workspace packages (especially `@melledijkstra/toolbox` and `@melledijkstra/ui`) for utilities or components that can be reused or extended.
 - **Document Contributions**: Update relevant code comments or `CONTEXT.md` when introducing new features or architectural changes.
 - **Explicit Confirmation**: Never start the implementation phase immediately after a planning, design, or grilling session. Always explicitly confirm with the user that it is time to write code, or transition to a specific implementation workflow skill (like TDD or issue creation) before touching the codebase.
 - **Development Workflow**: Use `pnpm` (not `npm`) for all package management commands. Always run `pnpm run local:ci` to verify the codebase is in a good state before committing any changes. For formatting code use `pnpm run format:fix`.

@@ -4,7 +4,9 @@
 
 <script lang="ts" generics="T = SearchBarItem">
   import { mdiClose, mdiMagnify } from '@mdi/js'
+  import { isEditableTarget, matchesShortcut } from '../utils/web.ts'
   import Icon from './Icon.svelte'
+  import IconButton from './IconButton.svelte'
   import Spinner from './Spinner.svelte'
   import {
     defaultGetItemDescription,
@@ -12,8 +14,6 @@
     defaultGetItemLabel,
     formatShortcutLabel,
     getNextActiveIndex,
-    isEditableTarget,
-    matchesShortcut,
   } from './search-bar.ts'
 
   let {
@@ -258,14 +258,14 @@
     {/if}
 
     {#if showClearButton}
-      <button
+      <IconButton
         type="button"
+        icon={mdiClose}
+        size={16}
         aria-label={clearAriaLabel}
         onclick={() => clearValue(true)}
-        class="flex shrink-0 cursor-pointer items-center justify-center rounded-sm p-0.5 text-zinc-500 transition-colors hover:text-zinc-700 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden dark:text-white/70 dark:hover:text-white"
-      >
-        <Icon path={mdiClose} size={16} />
-      </button>
+        class="shrink-0 p-0.5"
+      />
     {/if}
 
     {#if showShortcutBadge}
