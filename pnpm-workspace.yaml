@@ -58,10 +58,10 @@ catalog:
   '@types/webextension-polyfill': ^0.12.6
 
   # Storybook
-  storybook: ^10.6.8
+  storybook: ^10.6.9
   '@storybook/addon-svelte-csf': ^5.1.6
-  '@storybook/svelte': ^10.6.8
-  '@storybook/svelte-vite': ^10.6.8
+  '@storybook/svelte': ^10.6.9
+  '@storybook/svelte-vite': ^10.6.9
 
   # Vite Plugins
   '@sveltejs/vite-plugin-svelte': ^7.3.1
