@@ -1,8 +1,6 @@
-import type { FocusSession } from '@melledijkstra/api'
+import type { FocusSession } from '@melledijkstra/api/schemas'
 import { dbPromise, storeInDB } from '@/db'
 import { Logger } from '@/logger'
-
-export type { FocusSession }
 
 const logger = new Logger('FocusDB')
 

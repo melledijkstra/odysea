@@ -1,10 +1,6 @@
 import { isRecord } from '@melledijkstra/toolbox'
 import { BaseClient } from '../baseclient'
-import type {
-  CreateFocusSessionInput,
-  FocusSession,
-  UpdateFocusSessionInput,
-} from '../schemas'
+import type { EntityInput, FocusSession } from '../schemas'
 
 export interface OdyseaServerErrorOptions {
   status: number
@@ -30,8 +26,11 @@ export class OdyseaServerError extends Error {
 export interface FocusSessionsResource {
   list: () => Promise<FocusSession[]>
   get: (id: number) => Promise<FocusSession>
-  create: (input: CreateFocusSessionInput) => Promise<FocusSession>
-  update: (id: number, input: UpdateFocusSessionInput) => Promise<FocusSession>
+  create: (input: EntityInput<FocusSession>) => Promise<FocusSession>
+  update: (
+    id: number,
+    input: EntityInput<FocusSession>
+  ) => Promise<FocusSession>
   delete: (id: number) => Promise<void>
 }
 

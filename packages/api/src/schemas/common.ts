@@ -25,3 +25,35 @@ export const BaseEntitySchema = z.object({
 })
 
 export type BaseEntity = z.infer<typeof BaseEntitySchema>
+
+/**
+ * Payload type for creating or updating an entity (omits server-managed fields).
+ */
+export type EntityInput<T extends BaseEntity> = Omit<T, keyof BaseEntity>
+
+/**
+ * Derives a single entity schema (with server-managed id/createdAt/updatedAt)
+ * and a reusable input schema (without server-managed fields) from one field definition,
+ * avoiding separate create and update schemas per model.
+ */
+export function defineEntitySchemas<TShape extends z.ZodRawShape>(
+  shape: TShape,
+  refinement?: {
+    check: (data: z.output<z.ZodObject<TShape>>) => boolean
+    message: string
+    path: string[]
+  }
+) {
+  const baseInput = z.object(shape)
+  const InputSchema = refinement
+    ? baseInput.refine(refinement.check, {
+        message: refinement.message,
+        path: refinement.path,
+      })
+    : baseInput
+
+  return {
+    InputSchema,
+    EntitySchema: BaseEntitySchema.and(InputSchema),
+  }
+}

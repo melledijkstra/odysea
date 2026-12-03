@@ -1,9 +1,6 @@
-import type {
-  CreateFocusSessionInput,
-  UpdateFocusSessionInput,
-} from '@melledijkstra/api/schemas'
+import type { EntityInput, FocusSession } from '@melledijkstra/api/schemas'
 
-export const VALID_SESSION_PAYLOAD: CreateFocusSessionInput = {
+export const VALID_SESSION_PAYLOAD: EntityInput<FocusSession> = {
   topic: 'Write integration tests',
   startDateTime: '2026-05-01T09:00:00.000Z',
   endDateTime: '2026-05-01T09:25:00.000Z',
@@ -13,13 +10,13 @@ export const VALID_SESSION_PAYLOAD: CreateFocusSessionInput = {
   tags: ['testing', 'backend'],
 }
 
-export const MINIMAL_SESSION_PAYLOAD: CreateFocusSessionInput = {
+export const MINIMAL_SESSION_PAYLOAD: EntityInput<FocusSession> = {
   startDateTime: '2026-05-01T10:00:00.000Z',
   endDateTime: '2026-05-01T10:15:00.000Z',
   totalDuration: 15,
 }
 
-export const UPDATED_SESSION_PAYLOAD: UpdateFocusSessionInput = {
+export const UPDATED_SESSION_PAYLOAD: EntityInput<FocusSession> = {
   topic: 'Refactor API routes',
   startDateTime: '2026-05-01T11:00:00.000Z',
   endDateTime: '2026-05-01T11:50:00.000Z',
@@ -29,7 +26,7 @@ export const UPDATED_SESSION_PAYLOAD: UpdateFocusSessionInput = {
   tags: ['refactor'],
 }
 
-export const WHITESPACE_FIELDS_PAYLOAD: CreateFocusSessionInput = {
+export const WHITESPACE_FIELDS_PAYLOAD: EntityInput<FocusSession> = {
   topic: '  Review pull request  ',
   startDateTime: '2026-05-01T12:00:00.000Z',
   endDateTime: '2026-05-01T12:15:00.000Z',

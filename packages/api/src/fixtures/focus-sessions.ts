@@ -1,16 +1,12 @@
-import type {
-  CreateFocusSessionInput,
-  FocusSession,
-  UpdateFocusSessionInput,
-} from '../schemas'
+import type { EntityInput, FocusSession } from '../schemas'
 
-export const MINIMAL_CREATE_FOCUS_SESSION_INPUT: CreateFocusSessionInput = {
+export const MINIMAL_CREATE_FOCUS_SESSION_INPUT: EntityInput<FocusSession> = {
   startDateTime: '2026-05-01T09:00:00.000Z',
   endDateTime: '2026-05-01T09:25:00.000Z',
   totalDuration: 25,
 }
 
-export const FULL_CREATE_FOCUS_SESSION_INPUT: CreateFocusSessionInput = {
+export const FULL_CREATE_FOCUS_SESSION_INPUT: EntityInput<FocusSession> = {
   topic: 'Deep work sprint',
   startDateTime: '2026-05-01T10:00:00.000Z',
   endDateTime: '2026-05-01T10:45:00.000Z',
@@ -20,14 +16,14 @@ export const FULL_CREATE_FOCUS_SESSION_INPUT: CreateFocusSessionInput = {
   tags: ['focus', 'engineering'],
 }
 
-export const OFFSET_DATETIME_CREATE_INPUT: CreateFocusSessionInput = {
+export const OFFSET_DATETIME_CREATE_INPUT: EntityInput<FocusSession> = {
   topic: 'Timezone offset session',
   startDateTime: '2026-05-01T11:00:00+02:00',
   endDateTime: '2026-05-01T11:30:00+02:00',
   totalDuration: 30,
 }
 
-export const WHITESPACE_FIELDS_CREATE_INPUT: CreateFocusSessionInput = {
+export const WHITESPACE_FIELDS_CREATE_INPUT: EntityInput<FocusSession> = {
   topic: '  Trimmed topic  ',
   startDateTime: '2026-05-01T12:00:00.000Z',
   endDateTime: '2026-05-01T12:25:00.000Z',
@@ -36,7 +32,7 @@ export const WHITESPACE_FIELDS_CREATE_INPUT: CreateFocusSessionInput = {
   tags: ['  alpha  ', '  beta  '],
 }
 
-export const UPDATED_FOCUS_SESSION_INPUT: UpdateFocusSessionInput = {
+export const UPDATED_FOCUS_SESSION_INPUT: EntityInput<FocusSession> = {
   topic: 'Updated focus session',
   startDateTime: '2026-05-01T13:00:00.000Z',
   endDateTime: '2026-05-01T13:50:00.000Z',

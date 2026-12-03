@@ -1,9 +1,8 @@
 import { Router } from 'express'
 import type { Knex } from 'knex'
 import {
-  CreateFocusSessionInputSchema,
+  FocusSessionInputSchema,
   IdParamSchema,
-  UpdateFocusSessionInputSchema,
   type FocusSession,
 } from '@melledijkstra/api/schemas'
 import { parseJsonFields, serializeJsonFields } from '../db-json.ts'
@@ -26,7 +25,7 @@ export function createFocusSessionsRouter(db: Knex): Router {
   })
 
   router.post('/', async (req, res) => {
-    const payload = parseBody(CreateFocusSessionInputSchema, req.body, res)
+    const payload = parseBody(FocusSessionInputSchema, req.body, res)
     if (!payload) {
       return
     }
@@ -72,7 +71,7 @@ export function createFocusSessionsRouter(db: Knex): Router {
     if (!params) {
       return
     }
-    const payload = parseBody(UpdateFocusSessionInputSchema, req.body, res)
+    const payload = parseBody(FocusSessionInputSchema, req.body, res)
     if (!payload) {
       return
     }

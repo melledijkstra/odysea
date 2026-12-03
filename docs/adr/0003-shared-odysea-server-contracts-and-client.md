@@ -17,12 +17,12 @@ Previously, data models had diverged across workspaces (`apps/server/src/types.t
 1. **Colocate Shared Schemas in `@melledijkstra/api/schemas` Subpath**:
    - Export runtime schemas and inferred types from a dedicated `./schemas` subpath entry in `@melledijkstra/api` (`packages/api/tsdown.config.ts` and `packages/api/package.json` `exports`), mirroring `@melledijkstra/toolbox/node`.
    - Do not create a separate workspace package yet. The subpath export keeps `apps/server` imports lightweight and pure (no `BaseClient`, `@melledijkstra/auth`, or `@melledijkstra/storage` bundled into the schemas entry) while avoiding new-package boilerplate.
-   - Re-export the inferred types from the root `@melledijkstra/api` entrypoint for convenience in frontend/client code.
+   - Consumers across `apps/server`, `apps/extension`, and other apps import schemas and inferred types directly from `@melledijkstra/api/schemas` (no local re-exports or root-entrypoint duplication).
 
 2. **Use Zod as the Single Source of Truth with Shared Primitives**:
    - Manage `zod` in `pnpm-workspace.yaml` `catalog:` and declare it in `@melledijkstra/api` (and `@odysea/server` for Express validation middleware).
-   - Extract reusable primitives (`PositiveIntSchema`, `IsoDateTimeSchema`, `TrimmedNonEmptyStringSchema`, `TagsSchema`, `IdParamSchema`, `BaseEntitySchema`) into `packages/api/src/schemas/common.ts` so upcoming resources (`habits`, `notes`, etc.) share consistent validation rules.
-   - Define resource schemas (e.g., `FocusSessionSchema`, `CreateFocusSessionInputSchema`, `UpdateFocusSessionInputSchema`) once and derive TypeScript types via `z.infer<...>`.
+   - Extract reusable primitives (`PositiveIntSchema`, `IsoDateTimeSchema`, `TrimmedNonEmptyStringSchema`, `TagsSchema`, `IdParamSchema`, `BaseEntitySchema`, `EntityInput<T>`, `defineEntitySchemas`) into `packages/api/src/schemas/common.ts` so upcoming resources (`habits`, `notes`, etc.) share consistent validation rules.
+   - Define each resource once via `defineEntitySchemas(...)`, producing its entity schema (`FocusSessionSchema`) and a single shared input schema (`FocusSessionInputSchema`) without separate create/update schemas or types per model (using `EntityInput<T>` for write payloads).
 
 3. **Unify the Data Model Across Database, Server, and Clients**:
    - Use the **exact same `camelCase` field names and ISO-8601 datetime strings** across SQLite columns, the Express HTTP API, and client storage (such as IndexedDB in `apps/extension`).
