@@ -12,14 +12,11 @@
     title: 'Popup/PopupView',
     component: PopupView,
     args: {
-      appMode: 'default',
       pomodoroState: IDLE_WORK_POMODORO_STATE,
       city: SAMPLE_CITY,
       onStartPomodoro: () => {},
       onStopPomodoro: () => {},
       onSwitchPomodoroMode: () => {},
-      onChangeAppMode: () => {},
-      onOpenNewTab: () => {},
     },
   })
 </script>
@@ -54,25 +51,6 @@
   name="Break Mode"
   args={{
     pomodoroState: BREAK_POMODORO_STATE,
-  }}
-  {template}
-/>
-
-<Story
-  name="Focus App Mode"
-  args={{
-    appMode: 'focus',
-    pomodoroState: RUNNING_WORK_POMODORO_STATE,
-  }}
-  {template}
-/>
-
-<Story
-  name="Breathing App Mode"
-  args={{
-    appMode: 'breathing',
-    city: undefined,
-    pomodoroState: IDLE_WORK_POMODORO_STATE,
   }}
   {template}
 />

@@ -1,7 +1,6 @@
 <script lang="ts">
-  import browser from 'webextension-polyfill'
   import { onMount } from 'svelte'
-  import { appState, switchAppMode, type AppMode } from './app-state.svelte'
+  import { appState } from './app-state.svelte'
   import {
     getPomodoroState,
     startPomodoro,
@@ -39,23 +38,12 @@
   function handleSwitchPomodoroMode(mode: Mode) {
     switchMode.send(mode)
   }
-
-  function handleChangeAppMode(mode: AppMode) {
-    switchAppMode(mode)
-  }
-
-  function handleOpenNewTab() {
-    browser.tabs.create({ url: '/index.html' })
-  }
 </script>
 
 <PopupView
   {pomodoroState}
-  appMode={appState.mode}
   city={appState.geolocation?.city}
   onStartPomodoro={handleStartPomodoro}
   onStopPomodoro={handleStopPomodoro}
   onSwitchPomodoroMode={handleSwitchPomodoroMode}
-  onChangeAppMode={handleChangeAppMode}
-  onOpenNewTab={handleOpenNewTab}
 />

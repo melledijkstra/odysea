@@ -1,6 +1,5 @@
 import { flushSync, mount, unmount } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import browser from '@/mocks/webextension-polyfill'
 import { appState } from '@/app-state.svelte'
 import {
   getPomodoroState,
@@ -26,7 +25,6 @@ describe('Popup', () => {
     target = document.createElement('div')
     document.body.appendChild(target)
     localStorage.clear()
-    appState.mode = 'default'
     appState.geolocation = undefined
 
     stateUpdateListener = undefined
@@ -42,7 +40,6 @@ describe('Popup', () => {
       stateUpdateListener = callback
       return unsubscribeMock
     })
-    browser.tabs.create.mockClear()
   })
 
   afterEach(() => {
@@ -109,43 +106,6 @@ describe('Popup', () => {
       ?.click()
     flushSync()
     expect(stopPomodoro.send).toHaveBeenCalledTimes(1)
-
-    unmount(component)
-  })
-
-  it('updates appState.mode and persists it when switching homepage mode', async () => {
-    const component = mount(Popup, { target })
-    await flushMicrotasks()
-
-    target
-      .querySelector<HTMLButtonElement>('[data-testid="app-mode-focus"]')
-      ?.click()
-    flushSync()
-
-    expect(appState.mode).toBe('focus')
-    expect(localStorage.getItem('appMode')).toBe('focus')
-
-    target
-      .querySelector<HTMLButtonElement>('[data-testid="app-mode-breathing"]')
-      ?.click()
-    flushSync()
-
-    expect(appState.mode).toBe('breathing')
-    expect(localStorage.getItem('appMode')).toBe('breathing')
-
-    unmount(component)
-  })
-
-  it('opens a new tab pointing to /index.html when clicking Open New Tab', async () => {
-    const component = mount(Popup, { target })
-    await flushMicrotasks()
-
-    target
-      .querySelector<HTMLButtonElement>('[data-testid="open-new-tab"]')
-      ?.click()
-    flushSync()
-
-    expect(browser.tabs.create).toHaveBeenCalledWith({ url: '/index.html' })
 
     unmount(component)
   })

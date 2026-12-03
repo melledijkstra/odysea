@@ -25,7 +25,6 @@ describe('PopupView', () => {
     const component = mount(PopupView, {
       target,
       props: {
-        appMode: 'default',
         pomodoroState: IDLE_WORK_POMODORO_STATE,
         city: SAMPLE_CITY,
       },
@@ -46,7 +45,6 @@ describe('PopupView', () => {
     const component = mount(PopupView, {
       target,
       props: {
-        appMode: 'default',
         pomodoroState: IDLE_WORK_POMODORO_STATE,
       },
     })
@@ -60,9 +58,7 @@ describe('PopupView', () => {
   it('shows a loading spinner while pomodoroState is undefined', () => {
     const component = mount(PopupView, {
       target,
-      props: {
-        appMode: 'default',
-      },
+      props: {},
     })
     flushSync()
 
@@ -79,7 +75,6 @@ describe('PopupView', () => {
     const component = mount(PopupView, {
       target,
       props: {
-        appMode: 'default',
         pomodoroState: IDLE_WORK_POMODORO_STATE,
         onStartPomodoro,
         onStopPomodoro,
@@ -115,7 +110,6 @@ describe('PopupView', () => {
     const component = mount(PopupView, {
       target,
       props: {
-        appMode: 'focus',
         pomodoroState: RUNNING_WORK_POMODORO_STATE,
         onStartPomodoro,
         onStopPomodoro,
@@ -150,7 +144,6 @@ describe('PopupView', () => {
     const component = mount(PopupView, {
       target,
       props: {
-        appMode: 'default',
         pomodoroState: BREAK_POMODORO_STATE,
         onSwitchPomodoroMode,
       },
@@ -174,70 +167,6 @@ describe('PopupView', () => {
     breakButton?.click()
     flushSync()
     expect(onSwitchPomodoroMode).toHaveBeenCalledWith('break')
-
-    unmount(component)
-  })
-
-  it('reflects active appMode and invokes onChangeAppMode when a mode button is clicked', () => {
-    const onChangeAppMode = vi.fn()
-
-    const component = mount(PopupView, {
-      target,
-      props: {
-        appMode: 'focus',
-        pomodoroState: IDLE_WORK_POMODORO_STATE,
-        onChangeAppMode,
-      },
-    })
-    flushSync()
-
-    const defaultBtn = target.querySelector<HTMLButtonElement>(
-      '[data-testid="app-mode-default"]'
-    )
-    const focusBtn = target.querySelector<HTMLButtonElement>(
-      '[data-testid="app-mode-focus"]'
-    )
-    const breathingBtn = target.querySelector<HTMLButtonElement>(
-      '[data-testid="app-mode-breathing"]'
-    )
-
-    expect(defaultBtn?.getAttribute('aria-pressed')).toBe('false')
-    expect(focusBtn?.getAttribute('aria-pressed')).toBe('true')
-    expect(breathingBtn?.getAttribute('aria-pressed')).toBe('false')
-
-    breathingBtn?.click()
-    flushSync()
-    expect(onChangeAppMode).toHaveBeenCalledWith('breathing')
-
-    defaultBtn?.click()
-    flushSync()
-    expect(onChangeAppMode).toHaveBeenCalledWith('default')
-
-    unmount(component)
-  })
-
-  it('invokes onOpenNewTab when Open New Tab button is clicked', () => {
-    const onOpenNewTab = vi.fn()
-
-    const component = mount(PopupView, {
-      target,
-      props: {
-        appMode: 'default',
-        pomodoroState: IDLE_WORK_POMODORO_STATE,
-        onOpenNewTab,
-      },
-    })
-    flushSync()
-
-    const newTabBtn = target.querySelector<HTMLButtonElement>(
-      '[data-testid="open-new-tab"]'
-    )
-    expect(newTabBtn).not.toBeNull()
-
-    newTabBtn?.click()
-    flushSync()
-
-    expect(onOpenNewTab).toHaveBeenCalledTimes(1)
 
     unmount(component)
   })
