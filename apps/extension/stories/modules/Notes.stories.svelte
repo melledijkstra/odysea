@@ -1,48 +1,32 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf'
   import NotesPanelContent from '@/modules/notes/NotesPanelContent.svelte'
-  import type { Note } from '@/db/notes'
+  import { MANY_SAMPLE_NOTES, SAMPLE_NOTES } from '@/fixtures/notes'
   import { Panel } from '@melledijkstra/ui/svelte'
   import type { ComponentProps } from 'svelte'
 
   type NotesPanelContentProps = ComponentProps<typeof NotesPanelContent>
-
-  const notes: Array<Note> = [
-    {
-      id: 1,
-      title: 'Note 1',
-      text: 'This is the first note',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    {
-      id: 2,
-      title: 'Note 2',
-      text: 'This is the second note',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    {
-      id: 3,
-      title: 'Note 3',
-      text: 'This is the third note',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-  ]
 
   const { Story } = defineMeta({
     title: 'Atoms/Notes',
     render: template,
     component: NotesPanelContent,
     args: {
-      notes,
+      notes: SAMPLE_NOTES,
+      onCreateNote: (draft) => ({
+        id: Date.now(),
+        ...draft,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+      onUpdateNote: () => {},
+      onDeleteNote: () => {},
     },
   })
 </script>
 
 {#snippet template(args: NotesPanelContentProps)}
-  <Panel>
+  <Panel size="large" nopadding>
     <NotesPanelContent {...args} />
   </Panel>
 {/snippet}
@@ -53,5 +37,12 @@
   name="No notes"
   args={{
     notes: [],
+  }}
+/>
+
+<Story
+  name="Many notes"
+  args={{
+    notes: MANY_SAMPLE_NOTES,
   }}
 />

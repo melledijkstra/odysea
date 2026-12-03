@@ -31,7 +31,10 @@ class NotesRepository implements IRepositoryAdapter<Note> {
   }
 
   async update(note: Note): Promise<void> {
-    await updateInDB(DB_NAME, note)
+    await updateInDB(DB_NAME, {
+      ...note,
+      updatedAt: new Date(),
+    })
   }
 
   async delete(id: number): Promise<void> {
