@@ -19,7 +19,7 @@ The codebase is organized into two main directories: `apps/` for deployable appl
 
 Shared libraries published/consumed under the `@melledijkstra/*` scope:
 
-- **`api`** (`@melledijkstra/api`): Shared API base clients (`BaseClient`, `KeyBaseClient`, `TokenBaseClient`) and typed service clients for Geolocation, GitHub (`GithubApiClient`), Spotify, Unsplash (`UnsplashClient`), OpenWeatherMap, and Google APIs (Account, Gmail including `sendEmail`, Health, Photos, Tasks).
+- **`api`** (`@melledijkstra/api`): Shared API base clients (`BaseClient`, `KeyBaseClient`, `TokenBaseClient`), typed service clients (`OdyseaServerClient`, Geolocation, GitHub `GithubApiClient`, Spotify, Unsplash `UnsplashClient`, OpenWeatherMap, and Google APIs: Account, Gmail including `sendEmail`, Health, Photos, Tasks), and the lightweight `@melledijkstra/api/schemas` subpath exporting unified Zod schemas and inferred types (see `docs/adr/0003-shared-odysea-server-contracts-and-client.md`).
 - **`auth`** (`@melledijkstra/auth`): OAuth2 authentication client (`AuthClient`), CLI OAuth flow handler, and provider configurations (GitHub, Google, Google Health, Spotify).
 - **`config`** (`@melledijkstra/config`): Shared tooling configurations exported via subpaths:
   - ESLint: `eslint/base.ts`, `eslint/node.ts`, `eslint/web.ts`, `eslint/svelte.ts`

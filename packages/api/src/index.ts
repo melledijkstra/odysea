@@ -5,6 +5,7 @@ export * from './tokenbaseclient'
 
 export * from './services/geolocation'
 export * from './services/github'
+export * from './services/odysea'
 export * from './services/spotify'
 export * from './services/unsplash'
 export * from './services/weather'

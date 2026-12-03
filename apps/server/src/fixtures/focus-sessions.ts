@@ -1,22 +1,46 @@
-export const VALID_SESSION_PAYLOAD = {
-  duration: 25,
-  task: 'Write integration tests',
+import type { EntityInput, FocusSession } from '@melledijkstra/api/schemas'
+
+export const VALID_SESSION_PAYLOAD: EntityInput<FocusSession> = {
+  topic: 'Write integration tests',
+  startDateTime: '2026-05-01T09:00:00.000Z',
+  endDateTime: '2026-05-01T09:25:00.000Z',
+  totalDuration: 25,
+  habitId: 2,
+  taskId: 'task-101',
+  tags: ['testing', 'backend'],
 }
 
-export const UPDATED_SESSION_PAYLOAD = {
-  duration: 50,
-  task: 'Refactor API routes',
+export const MINIMAL_SESSION_PAYLOAD: EntityInput<FocusSession> = {
+  startDateTime: '2026-05-01T10:00:00.000Z',
+  endDateTime: '2026-05-01T10:15:00.000Z',
+  totalDuration: 15,
 }
 
-export const WHITESPACE_TASK_PAYLOAD = {
-  duration: 15,
-  task: '  Review pull request  ',
+export const UPDATED_SESSION_PAYLOAD: EntityInput<FocusSession> = {
+  topic: 'Refactor API routes',
+  startDateTime: '2026-05-01T11:00:00.000Z',
+  endDateTime: '2026-05-01T11:50:00.000Z',
+  totalDuration: 50,
+  habitId: 5,
+  taskId: 'task-202',
+  tags: ['refactor'],
+}
+
+export const WHITESPACE_FIELDS_PAYLOAD: EntityInput<FocusSession> = {
+  topic: '  Review pull request  ',
+  startDateTime: '2026-05-01T12:00:00.000Z',
+  endDateTime: '2026-05-01T12:15:00.000Z',
+  totalDuration: 15,
+  taskId: '  task-303  ',
+  tags: ['  review  ', '  ci  '],
 }
 
 export const SESSION_WITH_ARRAY_ID_PAYLOAD = {
   id: ['1', '2'],
-  duration: 30,
-  task: 'Verify POST ignores body id',
+  topic: 'Verify POST ignores body id',
+  startDateTime: '2026-05-01T13:00:00.000Z',
+  endDateTime: '2026-05-01T13:30:00.000Z',
+  totalDuration: 30,
 }
 
 export const INVALID_SESSION_PAYLOADS: ReadonlyArray<{
@@ -25,20 +49,94 @@ export const INVALID_SESSION_PAYLOADS: ReadonlyArray<{
 }> = [
   { label: 'array body', body: ['invalid'] },
   { label: 'empty object', body: {} },
-  { label: 'missing duration', body: { task: 'Sample task' } },
-  { label: 'zero duration', body: { duration: 0, task: 'Sample task' } },
-  { label: 'negative duration', body: { duration: -10, task: 'Sample task' } },
   {
-    label: 'non-integer duration',
-    body: { duration: 12.5, task: 'Sample task' },
+    label: 'missing totalDuration',
+    body: {
+      startDateTime: '2026-05-01T09:00:00.000Z',
+      endDateTime: '2026-05-01T09:25:00.000Z',
+    },
   },
-  { label: 'string duration', body: { duration: '25', task: 'Sample task' } },
-  { label: 'missing task', body: { duration: 25 } },
-  { label: 'empty task', body: { duration: 25, task: '' } },
-  { label: 'whitespace-only task', body: { duration: 25, task: '   ' } },
-  { label: 'non-string task', body: { duration: 25, task: 123 } },
+  {
+    label: 'zero totalDuration',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      totalDuration: 0,
+    },
+  },
+  {
+    label: 'negative totalDuration',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      totalDuration: -10,
+    },
+  },
+  {
+    label: 'non-integer totalDuration',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      totalDuration: 12.5,
+    },
+  },
+  {
+    label: 'string totalDuration',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      totalDuration: '25',
+    },
+  },
+  {
+    label: 'endDateTime before startDateTime',
+    body: {
+      startDateTime: '2026-05-01T10:00:00.000Z',
+      endDateTime: '2026-05-01T09:30:00.000Z',
+      totalDuration: 30,
+    },
+  },
+  {
+    label: 'invalid ISO startDateTime',
+    body: {
+      startDateTime: '2026-05-01 10:00:00',
+      endDateTime: '2026-05-01T10:30:00.000Z',
+      totalDuration: 30,
+    },
+  },
+  {
+    label: 'empty topic',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      topic: '',
+    },
+  },
+  {
+    label: 'whitespace-only topic',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      topic: '   ',
+    },
+  },
+  {
+    label: 'non-positive habitId',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      habitId: 0,
+    },
+  },
+  {
+    label: 'whitespace-only taskId',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      taskId: '   ',
+    },
+  },
+  {
+    label: 'blank tag entry',
+    body: {
+      ...MINIMAL_SESSION_PAYLOAD,
+      tags: ['focus', '   '],
+    },
+  },
 ]
 
 export const INVALID_SESSION_IDS = ['abc', '12abc', '0', '-5'] as const
 
-export const STALE_TIMESTAMP = '2020-01-01 00:00:00'
+export const STALE_TIMESTAMP = '2020-01-01T00:00:00.000Z'

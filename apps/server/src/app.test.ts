@@ -1,18 +1,24 @@
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import knex, { type Knex } from 'knex'
+import { OdyseaServerClient, OdyseaServerError } from '@melledijkstra/api'
+import {
+  FocusSessionSchema,
+  type FocusSession,
+} from '@melledijkstra/api/schemas'
 import { Logger } from '@melledijkstra/toolbox'
 import { up as createInitialSchema } from '../migrations/20250412211018_initial_db_setup.ts'
+import { up as unifyFocusSessions } from '../migrations/20261202000000_unify_focus_sessions.ts'
 import { createApp, DEFAULT_CORS_ORIGINS } from './app.ts'
-import type { FocusSession } from './types.ts'
 import {
   INVALID_SESSION_IDS,
   INVALID_SESSION_PAYLOADS,
+  MINIMAL_SESSION_PAYLOAD,
   SESSION_WITH_ARRAY_ID_PAYLOAD,
   STALE_TIMESTAMP,
   UPDATED_SESSION_PAYLOAD,
   VALID_SESSION_PAYLOAD,
-  WHITESPACE_TASK_PAYLOAD,
+  WHITESPACE_FIELDS_PAYLOAD,
 } from './fixtures/focus-sessions.ts'
 
 async function startTestServer(db: Knex, logger?: Logger) {
@@ -43,6 +49,7 @@ describe('Odysea server', () => {
       useNullAsDefault: true,
     })
     await createInitialSchema(db)
+    await unifyFocusSessions(db)
     const started = await startTestServer(db, new Logger('test-server', true))
     baseUrl = started.baseUrl
     closeServer = started.close
@@ -89,7 +96,7 @@ describe('Odysea server', () => {
       expect(await res.json()).toEqual([])
     })
 
-    it('creates, reads, lists, updates, and deletes a focus session', async () => {
+    it('creates, reads, lists, updates, and deletes a full focus session', async () => {
       // Create
       const createRes = await fetch(`${baseUrl}/focus-sessions`, {
         method: 'POST',
@@ -97,12 +104,15 @@ describe('Odysea server', () => {
         body: JSON.stringify(VALID_SESSION_PAYLOAD),
       })
       expect(createRes.status).toBe(201)
-      const created = (await createRes.json()) as FocusSession
+      const created = FocusSessionSchema.parse(await createRes.json())
       expect(created.id).toBe(1)
-      expect(created.duration).toBe(VALID_SESSION_PAYLOAD.duration)
-      expect(created.task).toBe(VALID_SESSION_PAYLOAD.task)
-      expect(typeof created.created_at).toBe('string')
-      expect(typeof created.updated_at).toBe('string')
+      expect(created.topic).toBe(VALID_SESSION_PAYLOAD.topic)
+      expect(created.startDateTime).toBe(VALID_SESSION_PAYLOAD.startDateTime)
+      expect(created.endDateTime).toBe(VALID_SESSION_PAYLOAD.endDateTime)
+      expect(created.totalDuration).toBe(VALID_SESSION_PAYLOAD.totalDuration)
+      expect(created.habitId).toBe(VALID_SESSION_PAYLOAD.habitId)
+      expect(created.taskId).toBe(VALID_SESSION_PAYLOAD.taskId)
+      expect(created.tags).toEqual(VALID_SESSION_PAYLOAD.tags)
 
       // List
       const listRes = await fetch(`${baseUrl}/focus-sessions`)
@@ -114,10 +124,10 @@ describe('Odysea server', () => {
       expect(getRes.status).toBe(200)
       expect(await getRes.json()).toEqual(created)
 
-      // Seed an older updated_at timestamp to deterministically verify updated_at changes on PUT
+      // Seed an older updatedAt timestamp to deterministically verify updatedAt changes on PUT
       await db('focus-sessions')
         .where({ id: created.id })
-        .update({ updated_at: STALE_TIMESTAMP })
+        .update({ updatedAt: STALE_TIMESTAMP })
 
       // Update
       const updateRes = await fetch(`${baseUrl}/focus-sessions/${created.id}`, {
@@ -126,12 +136,17 @@ describe('Odysea server', () => {
         body: JSON.stringify(UPDATED_SESSION_PAYLOAD),
       })
       expect(updateRes.status).toBe(200)
-      const updated = (await updateRes.json()) as FocusSession
+      const updated = FocusSessionSchema.parse(await updateRes.json())
       expect(updated.id).toBe(created.id)
-      expect(updated.duration).toBe(UPDATED_SESSION_PAYLOAD.duration)
-      expect(updated.task).toBe(UPDATED_SESSION_PAYLOAD.task)
-      expect(updated.created_at).toBe(created.created_at)
-      expect(updated.updated_at).not.toBe(STALE_TIMESTAMP)
+      expect(updated.topic).toBe(UPDATED_SESSION_PAYLOAD.topic)
+      expect(updated.startDateTime).toBe(UPDATED_SESSION_PAYLOAD.startDateTime)
+      expect(updated.endDateTime).toBe(UPDATED_SESSION_PAYLOAD.endDateTime)
+      expect(updated.totalDuration).toBe(UPDATED_SESSION_PAYLOAD.totalDuration)
+      expect(updated.habitId).toBe(UPDATED_SESSION_PAYLOAD.habitId)
+      expect(updated.taskId).toBe(UPDATED_SESSION_PAYLOAD.taskId)
+      expect(updated.tags).toEqual(UPDATED_SESSION_PAYLOAD.tags)
+      expect(updated.createdAt).toBe(created.createdAt)
+      expect(updated.updatedAt).not.toBe(STALE_TIMESTAMP)
 
       // Delete
       const deleteRes = await fetch(`${baseUrl}/focus-sessions/${created.id}`, {
@@ -146,15 +161,31 @@ describe('Odysea server', () => {
       expect(afterDeleteRes.status).toBe(404)
     })
 
-    it('trims task whitespace on POST', async () => {
+    it('creates a minimal focus session omitting optional fields', async () => {
       const res = await fetch(`${baseUrl}/focus-sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(WHITESPACE_TASK_PAYLOAD),
+        body: JSON.stringify(MINIMAL_SESSION_PAYLOAD),
+      })
+      expect(res.status).toBe(201)
+      const created = FocusSessionSchema.parse(await res.json())
+      expect(created.topic).toBeNull()
+      expect(created.habitId).toBeNull()
+      expect(created.taskId).toBeNull()
+      expect(created.tags).toBeNull()
+    })
+
+    it('trims topic, taskId, and tags whitespace on POST', async () => {
+      const res = await fetch(`${baseUrl}/focus-sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(WHITESPACE_FIELDS_PAYLOAD),
       })
       expect(res.status).toBe(201)
       const created = (await res.json()) as FocusSession
-      expect(created.task).toBe(WHITESPACE_TASK_PAYLOAD.task.trim())
+      expect(created.topic).toBe(WHITESPACE_FIELDS_PAYLOAD.topic?.trim())
+      expect(created.taskId).toBe(WHITESPACE_FIELDS_PAYLOAD.taskId?.trim())
+      expect(created.tags).toEqual(['review', 'ci'])
     })
 
     it('ignores an array id field in POST body instead of rejecting or crashing', async () => {
@@ -164,10 +195,35 @@ describe('Odysea server', () => {
         body: JSON.stringify(SESSION_WITH_ARRAY_ID_PAYLOAD),
       })
       expect(res.status).toBe(201)
-      const created = (await res.json()) as FocusSession
+      const created = FocusSessionSchema.parse(await res.json())
       expect(created.id).toBe(1)
-      expect(created.duration).toBe(SESSION_WITH_ARRAY_ID_PAYLOAD.duration)
-      expect(created.task).toBe(SESSION_WITH_ARRAY_ID_PAYLOAD.task)
+      expect(created.totalDuration).toBe(
+        SESSION_WITH_ARRAY_ID_PAYLOAD.totalDuration
+      )
+      expect(created.topic).toBe(SESSION_WITH_ARRAY_ID_PAYLOAD.topic)
+    })
+
+    it('works end-to-end through OdyseaServerClient', async () => {
+      const client = new OdyseaServerClient(baseUrl)
+
+      expect(await client.focusSessions.list()).toEqual([])
+
+      const created = await client.focusSessions.create(VALID_SESSION_PAYLOAD)
+      expect(created.id).toBe(1)
+      expect(created.topic).toBe(VALID_SESSION_PAYLOAD.topic)
+
+      expect(await client.focusSessions.get(created.id)).toEqual(created)
+
+      const updated = await client.focusSessions.update(
+        created.id,
+        UPDATED_SESSION_PAYLOAD
+      )
+      expect(updated.topic).toBe(UPDATED_SESSION_PAYLOAD.topic)
+
+      await client.focusSessions.delete(created.id)
+      await expect(client.focusSessions.get(created.id)).rejects.toThrow(
+        OdyseaServerError
+      )
     })
   })
 
@@ -175,8 +231,9 @@ describe('Odysea server', () => {
     it('rejects POST with no body', async () => {
       const res = await fetch(`${baseUrl}/focus-sessions`, { method: 'POST' })
       expect(res.status).toBe(400)
-      const data = (await res.json()) as { error: string }
+      const data = (await res.json()) as { error: string; details: unknown[] }
       expect(data.error).toBeTruthy()
+      expect(Array.isArray(data.details)).toBe(true)
     })
 
     it.each(INVALID_SESSION_PAYLOADS)(
@@ -188,8 +245,9 @@ describe('Odysea server', () => {
           body: JSON.stringify(body),
         })
         expect(res.status).toBe(400)
-        const data = (await res.json()) as { error: string }
+        const data = (await res.json()) as { error: string; details: unknown[] }
         expect(data.error).toBeTruthy()
+        expect(Array.isArray(data.details)).toBe(true)
       }
     )
 
@@ -209,8 +267,9 @@ describe('Odysea server', () => {
           body: JSON.stringify(body),
         })
         expect(res.status).toBe(400)
-        const data = (await res.json()) as { error: string }
+        const data = (await res.json()) as { error: string; details: unknown[] }
         expect(data.error).toBeTruthy()
+        expect(Array.isArray(data.details)).toBe(true)
       }
     )
 

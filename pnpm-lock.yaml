@@ -111,6 +111,9 @@ catalogs:
     webextension-polyfill:
       specifier: ^0.12.0
       version: 0.12.0
+    zod:
+      specifier: ^4.3.6
+      version: 4.6.7
 
 importers:
 
@@ -387,6 +390,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@melledijkstra/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       '@melledijkstra/toolbox':
         specifier: workspace:*
         version: link:../../packages/toolbox
@@ -408,6 +414,9 @@ importers:
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@melledijkstra/config':
         specifier: workspace:*
@@ -448,6 +457,9 @@ importers:
       '@melledijkstra/toolbox':
         specifier: workspace:*
         version: link:../toolbox
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@melledijkstra/config':
         specifier: workspace:*
@@ -5962,6 +5974,9 @@ packages:
   zimmerframe@1.1.5:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@adobe/css-tools@4.5.0': {}
@@ -11071,3 +11086,5 @@ snapshots:
   zimmerframe@1.1.2: {}
 
   zimmerframe@1.1.5: {}
+
+  zod@4.6.7: {}

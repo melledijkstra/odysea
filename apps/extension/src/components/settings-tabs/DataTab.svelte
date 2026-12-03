@@ -1,6 +1,6 @@
 <script lang="ts">
+  import type { FocusSession } from '@melledijkstra/api/schemas'
   import { Button } from '@melledijkstra/ui/svelte'
-  import type { FocusSession } from '@/db/focus'
   import { getAllFocusSessions } from '@/db/focus'
   import type { Habit } from '@/db/habits'
   import { habitsRepository } from '@/db/habits'
