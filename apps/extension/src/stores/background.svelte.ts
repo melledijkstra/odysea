@@ -37,3 +37,23 @@ export async function setBackgroundImage(url: string, info?: ImageInfo) {
     background.error = true
   }
 }
+
+export async function loadBackgroundImage(
+  fetcher: () => Promise<{ imageData: string; info?: ImageInfo } | undefined>
+): Promise<void> {
+  try {
+    const result = await fetcher()
+    if (result) {
+      await setBackgroundImage(result.imageData, result.info)
+    } else {
+      background.error = true
+      background.url = undefined
+      background.info = undefined
+    }
+  } catch (err) {
+    logger.error('Failed to load background image', err)
+    background.error = true
+    background.url = undefined
+    background.info = undefined
+  }
+}

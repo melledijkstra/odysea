@@ -109,8 +109,7 @@
             </div>
           </div>
         </Card>
-        <!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
-        {#each Array(args.items) as _, i (i)}
+        {#each { length: args.items }, i (i)}
           <Card variant="auto" class={spanning[(i % 7) + 1]}>
             <p>Generated Item {i + 1}</p>
           </Card>

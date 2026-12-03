@@ -113,15 +113,33 @@ export class BreathingState {
     }
   }
 
+  private audioContext?: AudioContext
+
+  private getAudioContext(): AudioContext | null {
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      if (this.audioContext.state === 'suspended') {
+        this.audioContext.resume().catch((error) => {
+          this.logger.warn('Failed to resume audio context', error)
+        })
+      }
+      return this.audioContext
+    }
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext
+    if (!AudioCtx) return null
+
+    this.audioContext = new AudioCtx()
+    return this.audioContext
+  }
+
   private playPhaseChime() {
     if (!settingsStore.breathing?.soundOn) return
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext
-      if (!AudioCtx) return
-      const ctx = new AudioCtx()
+      const ctx = this.getAudioContext()
+      if (!ctx) return
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.type = 'sine'
@@ -193,6 +211,12 @@ export class BreathingState {
 
   destroy() {
     this.timer.stop()
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      this.audioContext.close().catch((error) => {
+        this.logger.warn('Failed to close audio context', error)
+      })
+    }
+    this.audioContext = undefined
     resetTitle()
   }
 }

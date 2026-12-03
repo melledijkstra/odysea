@@ -1,97 +1,53 @@
-import { Tracker, type TrackerFactory } from '../tracker.svelte'
+import { AuthenticatedPollingTracker } from '../authenticated-polling-tracker.svelte'
+import type { TrackerFactory } from '../tracker.svelte'
 import type { GmailTracker } from '../types'
-import { WebLocalStorage } from '@melledijkstra/storage'
 import { GMAIL_SCOPE } from '@/oauth2/scope-registry'
 import { authState } from '@/oauth2/auth.state.svelte'
 import { GoogleGmailApiClient } from '@melledijkstra/api'
-import { minutes, repeatEvery, seconds } from '@melledijkstra/toolbox'
-import { untrack } from 'svelte'
+import { minutes, seconds } from '@melledijkstra/toolbox'
 
 const STORAGE_KEY = 'google::gmail_unread'
 
-export class Gmail extends Tracker implements GmailTracker {
+export class Gmail
+  extends AuthenticatedPollingTracker<number>
+  implements GmailTracker
+{
   readonly id = 'gmail' as const
   readonly type = 'gmail' as const
   declare name: string
-  unread = $state<number | undefined>(undefined)
 
-  get authenticated() {
-    return authState.hasScopes('google', [GMAIL_SCOPE])
-  }
-
-  private cache = new WebLocalStorage()
   private client = new GoogleGmailApiClient(authState.clients.google)
-  private cancelUpdater?: () => void
-  private effectCleanup?: () => void
 
   constructor(pinned: boolean = true) {
-    super('gmail', pinned, 'Gmail')
+    super({
+      id: 'gmail',
+      name: 'Gmail',
+      pinned,
+      icon: '/icons/google-gmail.svg',
+      provider: 'google',
+      scopes: [GMAIL_SCOPE],
+      cacheKey: STORAGE_KEY,
+      cacheTtlMs: seconds(30),
+      pollIntervalMs: minutes(1),
+    })
     this.name = 'Gmail'
-    this.icon = '/icons/google-gmail.svg'
     this.init()
+  }
+
+  get unread(): number | undefined {
+    return this.data
+  }
+
+  set unread(value: number | undefined) {
+    this.data = value
   }
 
   override onclick() {
     window.open('https://mail.google.com/mail', '_blank', 'noopener,noreferrer')
   }
 
-  init() {
-    this.effectCleanup = $effect.root(() => {
-      $effect(() => {
-        if (this.authenticated) {
-          untrack(() => {
-            this.fetchData().catch((error) => {
-              console.error('Error fetching Gmail data:', error)
-            })
-          })
-        } else {
-          this.unread = undefined
-        }
-      })
-    })
-
-    this.cancelUpdater = repeatEvery(() => {
-      if (this.authenticated) {
-        this.fetchData().catch((error) => {
-          console.error('Error fetching Gmail data:', error)
-        })
-      }
-    }, minutes(1))
-  }
-
-  override destroy() {
-    this.effectCleanup?.()
-    this.cancelUpdater?.()
-  }
-
-  async authenticate(): Promise<void> {
-    const tokenData = await authState.clients.google.getAuthToken(true, [
-      GMAIL_SCOPE,
-    ])
-    if (tokenData) {
-      if (this.authenticated) {
-        await this.fetchData()
-      }
-    }
-  }
-
-  override get needsAuth(): boolean {
-    return !this.authenticated
-  }
-
-  async fetchData() {
-    const cacheUnread = await this.cache.get<number>(STORAGE_KEY)
-    if (cacheUnread !== undefined && cacheUnread !== null) {
-      this.unread = cacheUnread
-      return
-    }
-
-    try {
-      this.unread = await this.client.getUnreadCount('INBOX')
-      await this.cache.set(STORAGE_KEY, this.unread, seconds(30))
-    } catch (error) {
-      console.error('Error fetching Gmail data:', error)
-    }
+  protected async fetchRemote(): Promise<number | undefined> {
+    return await this.client.getUnreadCount('INBOX')
   }
 
   setUnread(unread?: number) {

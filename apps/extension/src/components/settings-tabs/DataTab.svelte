@@ -1,14 +1,16 @@
 <script lang="ts">
   import { Button } from '@melledijkstra/ui/svelte'
-  import type { FocusSession } from '@/db/focus'
-  import { getAllFocusSessions } from '@/db/focus'
-  import type { Habit } from '@/db/habits'
-  import { habitsRepository } from '@/db/habits'
-  import type { Note } from '@/db/notes'
-  import { notesRepository } from '@/db/notes'
-  import { settings, type SettingsState } from '@/settings/index.svelte'
-  import { updateInDB, clearDB } from '@/db'
-  import { settingsStore } from '@/settings/index.svelte'
+  import { focusRepository, type FocusSession } from '@/db/focus'
+  import { habitsRepository, type Habit } from '@/db/habits'
+  import { notesRepository, type Note } from '@/db/notes'
+  import type { IndexedDBRepository } from '@/db/repository'
+  import type { OdyseaExtensionDB } from '@/db'
+  import type { StoreNames, StoreValue } from 'idb'
+  import {
+    settings,
+    settingsStore,
+    type SettingsState,
+  } from '@/settings/index.svelte'
 
   type Export = {
     databases?: {
@@ -19,10 +21,20 @@
     settings: SettingsState
   }
 
+  async function restoreStore<K extends StoreNames<OdyseaExtensionDB>>(
+    repository: IndexedDBRepository<K>,
+    items?: StoreValue<OdyseaExtensionDB, K>[]
+  ) {
+    if (!items) return
+    await repository.replaceAll(items)
+  }
+
   async function exportData() {
-    const focusSessions = await getAllFocusSessions()
-    const notes = await notesRepository.getAll()
-    const habits = await habitsRepository.getAll()
+    const [focusSessions, notes, habits] = await Promise.all([
+      focusRepository.getAll(),
+      notesRepository.getAll(),
+      habitsRepository.getAll(),
+    ])
     const exportData: Export = {
       databases: {
         focusSessions,
@@ -34,10 +46,14 @@
     const data = JSON.stringify(exportData)
     const blob = new Blob([data], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'export.json'
-    a.click()
+    try {
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'export.json'
+      a.click()
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
 
   let fileInput: HTMLInputElement | undefined
@@ -58,34 +74,20 @@
 
         // Restore Settings
         if (data.settings) {
-          Object.assign(settingsStore, data.settings)
+          Object.assign(
+            settingsStore,
+            settings.mergeWithDefaults(data.settings)
+          )
           await settings.saveSettingsToStorage()
         }
 
         // Restore Databases
         if (data.databases) {
-          if (data.databases.focusSessions) {
-            await clearDB('focus')
-            await Promise.all(
-              data.databases.focusSessions.map((session) =>
-                updateInDB('focus', session)
-              )
-            )
-          }
-
-          if (data.databases.notes) {
-            await clearDB('notes')
-            await Promise.all(
-              data.databases.notes.map((note) => updateInDB('notes', note))
-            )
-          }
-
-          if (data.databases.habits) {
-            await clearDB('habits')
-            await Promise.all(
-              data.databases.habits.map((habit) => updateInDB('habits', habit))
-            )
-          }
+          await Promise.all([
+            restoreStore(focusRepository, data.databases.focusSessions),
+            restoreStore(notesRepository, data.databases.notes),
+            restoreStore(habitsRepository, data.databases.habits),
+          ])
         }
 
         alert('Data imported successfully!')

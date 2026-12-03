@@ -1,7 +1,6 @@
-import { dbPromise, storeInDB } from '@/db'
-import { Logger } from '@/logger'
+import { IndexedDBRepository } from './repository'
 
-const logger = new Logger('FocusDB')
+const DB_NAME = 'focus' as const
 
 export type FocusSession = {
   id: number
@@ -15,12 +14,4 @@ export type FocusSession = {
   tags?: string[]
 }
 
-export async function storeFocusSession(session: FocusSession) {
-  logger.log('Storing focus session', session)
-  await storeInDB('focus', session)
-}
-
-export async function getAllFocusSessions(): Promise<FocusSession[]> {
-  const db = await dbPromise
-  return await db.getAll('focus')
-}
+export const focusRepository = new IndexedDBRepository(DB_NAME)

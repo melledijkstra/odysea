@@ -1,11 +1,9 @@
 <script lang="ts">
   const { amount }: { amount: number } = $props()
-  const items = $derived(new Array(amount).fill(0))
 </script>
 
 <div role="status" class="max-w-md">
-  <!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
-  {#each items as _, i (i)}
+  {#each { length: amount }, i (i)}
     <div class="flex flex-row w-full items-center p-2 rounded-sm">
       <div class="size-10 mask"></div>
       <div class="flex flex-col ml-2 w-full">

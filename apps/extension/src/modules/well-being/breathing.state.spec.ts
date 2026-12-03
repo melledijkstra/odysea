@@ -11,8 +11,13 @@ describe('BreathingState', () => {
   let audioContextSpy: ReturnType<typeof vi.fn>
 
   class MockAudioContext {
+    state: AudioContextState = 'running'
     currentTime = 0
     destination = {}
+    resume = vi.fn(async () => {})
+    close = vi.fn(async () => {
+      this.state = 'closed'
+    })
     createOscillator = vi.fn(() => ({
       type: 'sine',
       frequency: { setValueAtTime: vi.fn() },
@@ -201,5 +206,20 @@ describe('BreathingState', () => {
     // Complete entire exercise (remaining 55s)
     vi.advanceTimersByTime(55000)
     expect(audioPlaySpy).not.toHaveBeenCalled()
+  })
+
+  it('reuses a single AudioContext across chimes and closes it on destroy', () => {
+    state.start()
+
+    // Inhale 5s -> exhale (creates AudioContext)
+    vi.advanceTimersByTime(5000)
+    // Exhale 7s -> inhale (reuses AudioContext)
+    vi.advanceTimersByTime(7000)
+
+    expect(audioContextSpy).toHaveBeenCalledTimes(1)
+    const createdCtx = audioContextSpy.mock.results[0].value as MockAudioContext
+
+    state.destroy()
+    expect(createdCtx.close).toHaveBeenCalledTimes(1)
   })
 })

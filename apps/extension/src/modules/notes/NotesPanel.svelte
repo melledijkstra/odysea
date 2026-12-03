@@ -3,21 +3,21 @@
   import NotesPanelContent from './NotesPanelContent.svelte'
   import { PopPanel } from '@melledijkstra/ui/svelte'
   import type { Note } from '@/db/notes'
-  import { NotesController } from './NotesController'
   import type { Insertable } from '@melledijkstra/storage'
 
-  const controller = new NotesController(notes)
-
   async function onCreateNote(note: Insertable<Note>): Promise<Note> {
-    return await controller.addNote(note)
+    return await notes.add(note)
   }
 
   async function onUpdateNote(note: Note): Promise<void> {
-    await controller.updateNote(note)
+    await notes.update({
+      ...note,
+      updatedAt: new Date(),
+    })
   }
 
   async function onDeleteNote(id: number): Promise<void> {
-    await controller.deleteNote(id)
+    await notes.remove(id)
   }
 </script>
 

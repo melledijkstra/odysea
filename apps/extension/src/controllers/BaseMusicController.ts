@@ -96,19 +96,13 @@ export abstract class BaseMusicController
   }
 
   async seek(position: number): Promise<void> {
-    if (position < 0) {
-      this.state.playback.position_ms = 0
-    }
+    const maxPosition = this.state.playback.currentItem?.duration_ms
+    const clampedPosition =
+      maxPosition !== undefined
+        ? Math.min(Math.max(position, 0), maxPosition)
+        : Math.max(position, 0)
 
-    if (
-      this.state.playback.currentItem &&
-      position > this.state.playback.currentItem.duration_ms
-    ) {
-      this.state.playback.position_ms =
-        this.state.playback.currentItem.duration_ms
-    }
-
-    this.state.playback.position_ms = position
+    this.state.playback.position_ms = clampedPosition
   }
 
   setVolume(volume: number): Promise<void> | void {

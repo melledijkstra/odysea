@@ -1,8 +1,7 @@
 <script lang="ts">
   import { unsplashClient } from '@/api/unsplash'
-  import { background, setBackgroundImage } from '@/stores/background.svelte'
+  import { background, loadBackgroundImage } from '@/stores/background.svelte'
   import { settingsStore } from '@/settings/index.svelte'
-  import { Logger } from '@/logger'
   import {
     Icon,
     IconUnsplash,
@@ -18,7 +17,6 @@
     mdiImageOutline,
   } from '@mdi/js'
 
-  const logger = new Logger('PhotoCredits')
   let isRefreshing = $state(false)
 
   const withUtm = (url: string) =>
@@ -72,17 +70,7 @@
     if (isRefreshing) return
     isRefreshing = true
     try {
-      const result = await unsplashClient.refreshDailyImage()
-      if (result) {
-        await setBackgroundImage(result.imageData, result.info)
-      } else {
-        background.error = true
-        background.url = undefined
-      }
-    } catch (err) {
-      logger.error('Failed to refresh background image', err)
-      background.error = true
-      background.url = undefined
+      await loadBackgroundImage(() => unsplashClient.refreshDailyImage())
     } finally {
       isRefreshing = false
     }

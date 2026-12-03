@@ -12,13 +12,21 @@ const STORAGE_KEYS = {
 
 export class Trackers {
   metrics = $state<Tracker[]>([])
-  private intialized = $state(false)
+  private initialized = $state(false)
 
   public initialize() {
-    if (!this.intialized) {
+    if (!this.initialized) {
       this.loadMetrics()
-      this.intialized = true
+      this.initialized = true
     }
+  }
+
+  public destroy() {
+    for (const metric of this.metrics) {
+      metric.destroy?.()
+    }
+    this.metrics = []
+    this.initialized = false
   }
 
   private loadMetrics() {
@@ -61,6 +69,11 @@ export class Trackers {
   }
 
   public setMetrics(metrics: Tracker[]) {
+    for (const prev of this.metrics) {
+      if (!metrics.includes(prev)) {
+        prev.destroy?.()
+      }
+    }
     this.metrics = metrics
     this.storeMetrics(metrics)
   }
