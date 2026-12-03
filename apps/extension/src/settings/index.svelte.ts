@@ -2,6 +2,13 @@ import browser, { type Storage } from 'webextension-polyfill'
 import type { ModuleID } from '@/modules'
 import { Logger } from '@/logger'
 import type { ILogger } from '@melledijkstra/toolbox'
+import {
+  DEFAULT_TTL_LIFE_EXPECTANCY_YEARS,
+  isTimeToLiveUnit,
+  parseBirthDate,
+  sanitizeLifeExpectancyYears,
+  type TimeToLiveUnit,
+} from '@/utils/timeToLive'
 
 let changeListenersSet = false
 
@@ -14,16 +21,24 @@ export type BreathingSettings = {
   soundOn: boolean
 }
 
-export type ClockMode = 'time' | 'percentage' | 'analog'
+export type ClockMode = 'time' | 'percentage' | 'analog' | 'ttl'
 
 export const CLOCK_MODES: readonly ClockMode[] = [
   'time',
   'percentage',
   'analog',
+  'ttl',
 ]
 
 export function isClockMode(value: unknown): value is ClockMode {
   return typeof value === 'string' && CLOCK_MODES.includes(value as ClockMode)
+}
+
+export type ClockSettings = {
+  mode: ClockMode
+  ttlBirthDate: string
+  ttlLifeExpectancyYears: number
+  ttlUnit: TimeToLiveUnit
 }
 
 export type SettingsState = {
@@ -40,8 +55,8 @@ export type SettingsState = {
     dailyImageQuery?: string
     dailyImageCollections?: string[]
     showCurrentTask: boolean
-    clockMode: ClockMode
   }
+  clock: ClockSettings
   apiKeys: {
     weather?: string
     google_client_id?: string
@@ -88,7 +103,12 @@ function createDefaultSettings(): SettingsState {
       dailyImageQuery: 'landscape',
       dailyImageCollections: [],
       showQuotes: true,
-      clockMode: 'time',
+    },
+    clock: {
+      mode: 'time',
+      ttlBirthDate: '',
+      ttlLifeExpectancyYears: DEFAULT_TTL_LIFE_EXPECTANCY_YEARS,
+      ttlUnit: 'days',
     },
     apiKeys: {},
     breathing: {
@@ -103,6 +123,57 @@ function createDefaultSettings(): SettingsState {
 }
 
 export const DEFAULT_SETTINGS: SettingsState = createDefaultSettings()
+
+function resolveClockMode(
+  clockMode: unknown,
+  legacyUiClockMode: unknown
+): ClockMode {
+  if (isClockMode(clockMode)) {
+    return clockMode
+  }
+
+  if (isClockMode(legacyUiClockMode)) {
+    return legacyUiClockMode
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    const legacyStorageMode = localStorage.getItem('clockMode')
+    if (isClockMode(legacyStorageMode)) {
+      return legacyStorageMode
+    }
+  }
+
+  return DEFAULT_SETTINGS.clock.mode
+}
+
+function mergeClockSettings(
+  rawClock?: Partial<ClockSettings>,
+  legacyUiClockMode?: unknown
+): ClockSettings {
+  const mode = resolveClockMode(rawClock?.mode, legacyUiClockMode)
+
+  const ttlBirthDate =
+    typeof rawClock?.ttlBirthDate === 'string' &&
+    (rawClock.ttlBirthDate === '' ||
+      parseBirthDate(rawClock.ttlBirthDate) !== null)
+      ? rawClock.ttlBirthDate
+      : DEFAULT_SETTINGS.clock.ttlBirthDate
+
+  const ttlLifeExpectancyYears = sanitizeLifeExpectancyYears(
+    rawClock?.ttlLifeExpectancyYears
+  )
+
+  const ttlUnit = isTimeToLiveUnit(rawClock?.ttlUnit)
+    ? rawClock.ttlUnit
+    : DEFAULT_SETTINGS.clock.ttlUnit
+
+  return {
+    mode,
+    ttlBirthDate,
+    ttlLifeExpectancyYears,
+    ttlUnit,
+  }
+}
 
 export const settingsStore = $state<SettingsState>(createDefaultSettings())
 
@@ -135,19 +206,18 @@ export class Settings implements ILogger {
   private mergeWithDefaults(
     storageSettings?: Partial<SettingsState>
   ): SettingsState {
-    const legacyClockMode =
-      !storageSettings?.ui?.clockMode && typeof localStorage !== 'undefined'
-        ? localStorage.getItem('clockMode')
-        : null
+    const rawUi = storageSettings?.ui as
+      (Partial<SettingsState['ui']> & { clockMode?: unknown }) | undefined
+    const { clockMode: legacyUiClockMode, ...uiSettings } = rawUi ?? {}
 
     return {
       ...DEFAULT_SETTINGS,
       ...storageSettings,
       ui: {
         ...DEFAULT_SETTINGS.ui,
-        ...(isClockMode(legacyClockMode) ? { clockMode: legacyClockMode } : {}),
-        ...storageSettings?.ui,
+        ...uiSettings,
       },
+      clock: mergeClockSettings(storageSettings?.clock, legacyUiClockMode),
       supabase: {
         ...DEFAULT_SETTINGS.supabase,
         ...storageSettings?.supabase,

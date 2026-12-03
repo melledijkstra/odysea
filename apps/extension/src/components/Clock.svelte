@@ -1,29 +1,36 @@
 <script lang="ts">
   import { AnalogClock } from '@melledijkstra/ui/svelte'
-  import {
-    repeatEvery,
-    getTime,
-    getTimePercentage,
-    onPageVisible,
-    minutes,
-  } from '@melledijkstra/toolbox'
   import DigitalClock from '@/components/DigitalClock.svelte'
+  import PercentageClock from '@/components/PercentageClock.svelte'
+  import TimeToLiveClock from '@/components/TimeToLiveClock.svelte'
   import {
     CLOCK_MODES,
     settings,
     settingsStore,
     type ClockMode,
   } from '@/settings/index.svelte'
+  import type { TimeToLiveUnit } from '@/utils/timeToLive'
 
-  const ONE_MINUTE = minutes(1)
-
-  const props: { clockMode?: ClockMode } = $props()
+  const props: {
+    clockMode?: ClockMode
+    ttlBirthDate?: string
+    ttlLifeExpectancyYears?: number
+    ttlUnit?: TimeToLiveUnit
+  } = $props()
 
   let localMode = $state<ClockMode | undefined>(undefined)
-  let time = $state('')
 
   const mode = $derived<ClockMode>(
-    localMode ?? props.clockMode ?? settingsStore.ui.clockMode
+    localMode ?? props.clockMode ?? settingsStore.clock.mode
+  )
+  const ttlBirthDate = $derived(
+    props.ttlBirthDate ?? settingsStore.clock.ttlBirthDate
+  )
+  const ttlLifeExpectancyYears = $derived(
+    props.ttlLifeExpectancyYears ?? settingsStore.clock.ttlLifeExpectancyYears
+  )
+  const ttlUnit = $derived<TimeToLiveUnit>(
+    props.ttlUnit ?? settingsStore.clock.ttlUnit
   )
 
   function toggleMode() {
@@ -35,29 +42,9 @@
       return
     }
 
-    settingsStore.ui.clockMode = nextMode
+    settingsStore.clock.mode = nextMode
     settings.saveSettingsToStorage()
   }
-
-  $effect(() => {
-    const currentMode = mode
-    if (currentMode === 'analog') {
-      return
-    }
-
-    const updateTime = () => {
-      time = currentMode === 'time' ? getTime() : getTimePercentage()
-    }
-
-    updateTime()
-    const cancelTick = repeatEvery(updateTime, ONE_MINUTE)
-    const cleanupVisibility = onPageVisible(updateTime)
-
-    return () => {
-      cancelTick()
-      cleanupVisibility()
-    }
-  })
 </script>
 
 <button
@@ -68,7 +55,15 @@
 >
   {#if mode === 'analog'}
     <AnalogClock size={220} class="mb-4 drop-shadow-lg" />
+  {:else if mode === 'ttl'}
+    <TimeToLiveClock
+      birthDate={ttlBirthDate}
+      lifeExpectancyYears={ttlLifeExpectancyYears}
+      unit={ttlUnit}
+    />
+  {:else if mode === 'percentage'}
+    <PercentageClock />
   {:else}
-    <DigitalClock value={time} />
+    <DigitalClock />
   {/if}
 </button>

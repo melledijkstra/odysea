@@ -1,18 +1,30 @@
 <script lang="ts">
-  interface Props {
-    value: string
-  }
+  import {
+    getTime,
+    minutes,
+    onPageVisible,
+    repeatEvery,
+  } from '@melledijkstra/toolbox'
+  import ClockDisplay from '@/components/ClockDisplay.svelte'
 
-  const { value }: Props = $props()
+  const ONE_MINUTE = minutes(1)
+
+  let time = $state('')
+
+  $effect(() => {
+    const updateTime = () => {
+      time = getTime()
+    }
+
+    updateTime()
+    const cancelTick = repeatEvery(updateTime, ONE_MINUTE)
+    const cleanupVisibility = onPageVisible(updateTime)
+
+    return () => {
+      cancelTick()
+      cleanupVisibility()
+    }
+  })
 </script>
 
-<span
-  class={[
-    'font-sans',
-    'time text-10xl relative inline-block empty:min-h-32 text-white antialiased drop-shadow-lg text-shadow-lg/30',
-    // creates a shadow behind the text
-    'before:absolute before:inset-[-0.05em] before:z-[-1] before:rounded-lg before:bg-black/10 before:blur-xl',
-  ]}
->
-  {value}
-</span>
+<ClockDisplay value={time} />
