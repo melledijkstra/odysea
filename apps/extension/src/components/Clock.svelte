@@ -1,13 +1,7 @@
 <script lang="ts">
   import { AnalogClock } from '@melledijkstra/ui/svelte'
-  import {
-    repeatEvery,
-    getTime,
-    getTimePercentage,
-    onPageVisible,
-    minutes,
-  } from '@melledijkstra/toolbox'
   import DigitalClock from '@/components/DigitalClock.svelte'
+  import PercentageClock from '@/components/PercentageClock.svelte'
   import TimeToLiveClock from '@/components/TimeToLiveClock.svelte'
   import {
     CLOCK_MODES,
@@ -15,14 +9,7 @@
     settingsStore,
     type ClockMode,
   } from '@/settings/index.svelte'
-  import {
-    calculateTimeToLive,
-    type TimeToLiveResult,
-    type TimeToLiveUnit,
-  } from '@/utils/timeToLive'
-
-  const ONE_SECOND = 1000 // in ms
-  const ONE_MINUTE = minutes(1)
+  import type { TimeToLiveUnit } from '@/utils/timeToLive'
 
   const props: {
     clockMode?: ClockMode
@@ -32,20 +19,18 @@
   } = $props()
 
   let localMode = $state<ClockMode | undefined>(undefined)
-  let time = $state('')
-  let ttlResult = $state<TimeToLiveResult | null>(null)
 
   const mode = $derived<ClockMode>(
-    localMode ?? props.clockMode ?? settingsStore.ui.clockMode
+    localMode ?? props.clockMode ?? settingsStore.clock.mode
   )
   const ttlBirthDate = $derived(
-    props.ttlBirthDate ?? settingsStore.ui.ttlBirthDate
+    props.ttlBirthDate ?? settingsStore.clock.ttlBirthDate
   )
   const ttlLifeExpectancyYears = $derived(
-    props.ttlLifeExpectancyYears ?? settingsStore.ui.ttlLifeExpectancyYears
+    props.ttlLifeExpectancyYears ?? settingsStore.clock.ttlLifeExpectancyYears
   )
   const ttlUnit = $derived<TimeToLiveUnit>(
-    props.ttlUnit ?? settingsStore.ui.ttlUnit
+    props.ttlUnit ?? settingsStore.clock.ttlUnit
   )
 
   function toggleMode() {
@@ -57,63 +42,9 @@
       return
     }
 
-    settingsStore.ui.clockMode = nextMode
+    settingsStore.clock.mode = nextMode
     settings.saveSettingsToStorage()
   }
-
-  $effect(() => {
-    const currentMode = mode
-    if (currentMode === 'analog') {
-      return
-    }
-
-    if (currentMode === 'ttl') {
-      const birthDate = ttlBirthDate
-      const lifeExpectancyYears = ttlLifeExpectancyYears
-      const unit = ttlUnit
-
-      const updateTtl = () => {
-        ttlResult = calculateTimeToLive({
-          birthDate,
-          lifeExpectancyYears,
-          unit,
-        })
-      }
-
-      const initialResult = calculateTimeToLive({
-        birthDate,
-        lifeExpectancyYears,
-        unit,
-      })
-      ttlResult = initialResult
-
-      if (!initialResult) {
-        return
-      }
-
-      const tickInterval = unit === 'seconds' ? ONE_SECOND : ONE_MINUTE
-      const cancelTick = repeatEvery(updateTtl, tickInterval)
-      const cleanupVisibility = onPageVisible(updateTtl)
-
-      return () => {
-        cancelTick()
-        cleanupVisibility()
-      }
-    }
-
-    const updateTime = () => {
-      time = currentMode === 'time' ? getTime() : getTimePercentage()
-    }
-
-    updateTime()
-    const cancelTick = repeatEvery(updateTime, ONE_MINUTE)
-    const cleanupVisibility = onPageVisible(updateTime)
-
-    return () => {
-      cancelTick()
-      cleanupVisibility()
-    }
-  })
 </script>
 
 <button
@@ -126,10 +57,13 @@
     <AnalogClock size={220} class="mb-4 drop-shadow-lg" />
   {:else if mode === 'ttl'}
     <TimeToLiveClock
-      value={ttlResult?.formattedValue ?? null}
-      unitLabel={ttlResult?.unitLabel}
+      birthDate={ttlBirthDate}
+      lifeExpectancyYears={ttlLifeExpectancyYears}
+      unit={ttlUnit}
     />
+  {:else if mode === 'percentage'}
+    <PercentageClock />
   {:else}
-    <DigitalClock value={time} />
+    <DigitalClock />
   {/if}
 </button>

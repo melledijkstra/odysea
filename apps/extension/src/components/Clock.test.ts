@@ -20,10 +20,12 @@ describe('Clock', () => {
     document.body.appendChild(target)
 
     Object.assign(settingsStore.ui, DEFAULT_SETTINGS.ui)
+    Object.assign(settingsStore.clock, DEFAULT_SETTINGS.clock)
 
     cancelTickMock = vi.fn()
     cleanupVisibilityMock = vi.fn()
 
+    vi.spyOn(toolbox, 'getBrowserLocale').mockReturnValue('en-US')
     vi.spyOn(toolbox, 'getTime').mockReturnValue('12:34')
     vi.spyOn(toolbox, 'getTimePercentage').mockReturnValue('52%')
     vi.spyOn(toolbox, 'repeatEvery').mockImplementation(() => cancelTickMock)
@@ -52,14 +54,14 @@ describe('Clock', () => {
     // time -> percentage
     button?.click()
     flushSync()
-    expect(settingsStore.ui.clockMode).toBe('percentage')
+    expect(settingsStore.clock.mode).toBe('percentage')
     expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(1)
     expect(button?.textContent?.trim()).toBe('52%')
 
     // percentage -> analog
     button?.click()
     flushSync()
-    expect(settingsStore.ui.clockMode).toBe('analog')
+    expect(settingsStore.clock.mode).toBe('analog')
     expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(2)
     const analogSvg = target.querySelector('svg#clock')
     expect(analogSvg).not.toBeNull()
@@ -71,7 +73,7 @@ describe('Clock', () => {
     // analog -> ttl
     button?.click()
     flushSync()
-    expect(settingsStore.ui.clockMode).toBe('ttl')
+    expect(settingsStore.clock.mode).toBe('ttl')
     expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(3)
     expect(target.querySelector('svg#clock')).toBeNull()
     expect(button?.textContent).toContain('Set birth date')
@@ -79,7 +81,7 @@ describe('Clock', () => {
     // ttl -> time
     button?.click()
     flushSync()
-    expect(settingsStore.ui.clockMode).toBe('time')
+    expect(settingsStore.clock.mode).toBe('time')
     expect(settings.saveSettingsToStorage).toHaveBeenCalledTimes(4)
     expect(button?.textContent?.trim()).toBe('12:34')
 
@@ -87,7 +89,7 @@ describe('Clock', () => {
   })
 
   it('pauses the digital timer in analog mode and resumes when switching back', () => {
-    settingsStore.ui.clockMode = 'analog'
+    settingsStore.clock.mode = 'analog'
 
     const component = mount(Clock, { target })
     flushSync()
@@ -120,7 +122,7 @@ describe('Clock', () => {
   })
 
   it('respects the clockMode prop override without mutating settingsStore', () => {
-    settingsStore.ui.clockMode = 'time'
+    settingsStore.clock.mode = 'time'
 
     const component = mount(Clock, {
       target,
@@ -129,13 +131,13 @@ describe('Clock', () => {
     flushSync()
 
     expect(target.querySelector('svg#clock')).not.toBeNull()
-    expect(settingsStore.ui.clockMode).toBe('time')
+    expect(settingsStore.clock.mode).toBe('time')
 
     target.querySelector<HTMLButtonElement>('button')?.click()
     flushSync()
 
     expect(target.querySelector('svg#clock')).toBeNull()
-    expect(settingsStore.ui.clockMode).toBe('time')
+    expect(settingsStore.clock.mode).toBe('time')
     expect(settings.saveSettingsToStorage).not.toHaveBeenCalled()
 
     unmount(component)
@@ -177,11 +179,11 @@ describe('Clock', () => {
       vi.useFakeTimers()
       vi.setSystemTime(standardTtlFixture.now)
 
-      settingsStore.ui.clockMode = 'ttl'
-      settingsStore.ui.ttlBirthDate = standardTtlFixture.birthDate
-      settingsStore.ui.ttlLifeExpectancyYears =
+      settingsStore.clock.mode = 'ttl'
+      settingsStore.clock.ttlBirthDate = standardTtlFixture.birthDate
+      settingsStore.clock.ttlLifeExpectancyYears =
         standardTtlFixture.lifeExpectancyYears
-      settingsStore.ui.ttlUnit = unit
+      settingsStore.clock.ttlUnit = unit
 
       const component = mount(Clock, { target })
       flushSync()
@@ -202,8 +204,8 @@ describe('Clock', () => {
   )
 
   it('renders setup placeholder when ttl mode has no birth date configured', () => {
-    settingsStore.ui.clockMode = 'ttl'
-    settingsStore.ui.ttlBirthDate = ''
+    settingsStore.clock.mode = 'ttl'
+    settingsStore.clock.ttlBirthDate = ''
 
     const component = mount(Clock, { target })
     flushSync()

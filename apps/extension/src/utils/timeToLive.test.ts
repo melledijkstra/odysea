@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import * as toolbox from '@melledijkstra/toolbox'
 import {
   DEFAULT_TTL_LIFE_EXPECTANCY_YEARS,
   MAX_TTL_LIFE_EXPECTANCY_YEARS,
@@ -125,6 +126,7 @@ describe('timeToLive', () => {
       const days = calculateTimeToLive({
         ...standardTtlFixture,
         unit: 'days',
+        locale: 'en-US',
       })
       expect(days).toEqual({
         value: 18263,
@@ -138,6 +140,7 @@ describe('timeToLive', () => {
       const weeks = calculateTimeToLive({
         ...standardTtlFixture,
         unit: 'weeks',
+        locale: 'en-US',
       })
       expect(weeks).toEqual({
         value: 2609,
@@ -151,6 +154,7 @@ describe('timeToLive', () => {
       const hours = calculateTimeToLive({
         ...standardTtlFixture,
         unit: 'hours',
+        locale: 'en-US',
       })
       expect(hours).toEqual({
         value: 438312,
@@ -164,6 +168,7 @@ describe('timeToLive', () => {
       const seconds = calculateTimeToLive({
         ...standardTtlFixture,
         unit: 'seconds',
+        locale: 'en-US',
       })
       expect(seconds).toEqual({
         value: 1577923200,
@@ -263,6 +268,10 @@ describe('timeToLive', () => {
   })
 
   describe('formatTimeToLive', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
     it('formats numbers with grouping separators and singular/plural units', () => {
       expect(formatTimeToLive(1, 'hours')).toEqual({
         formattedValue: '1',
@@ -278,6 +287,21 @@ describe('timeToLive', () => {
         formattedValue: '0',
         unitLabel: 'seconds',
         formatted: '0 seconds',
+      })
+    })
+
+    it('respects explicit and browser locales instead of hardcoding en-US', () => {
+      expect(formatTimeToLive(18263, 'days', 'nl-NL')).toEqual({
+        formattedValue: '18.263',
+        unitLabel: 'days',
+        formatted: '18.263 days',
+      })
+
+      vi.spyOn(toolbox, 'getBrowserLocale').mockReturnValue('de-DE')
+      expect(formatTimeToLive(18263, 'days')).toEqual({
+        formattedValue: '18.263',
+        unitLabel: 'days',
+        formatted: '18.263 days',
       })
     })
   })

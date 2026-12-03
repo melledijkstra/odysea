@@ -28,8 +28,8 @@
   ]
 
   function handleLifeExpectancyChange() {
-    settingsStore.ui.ttlLifeExpectancyYears = sanitizeLifeExpectancyYears(
-      Number(settingsStore.ui.ttlLifeExpectancyYears)
+    settingsStore.clock.ttlLifeExpectancyYears = sanitizeLifeExpectancyYears(
+      Number(settingsStore.clock.ttlLifeExpectancyYears)
     )
     settings.saveSettingsToStorage()
   }
@@ -63,12 +63,12 @@
     name="clock-mode"
     label="Clock Style"
     options={clockModeOptions}
-    bind:value={settingsStore.ui.clockMode}
+    bind:value={settingsStore.clock.mode}
     onchange={() => settings.saveSettingsToStorage()}
   />
 </div>
 
-{#if settingsStore.ui.clockMode === 'ttl'}
+{#if settingsStore.clock.mode === 'ttl'}
   <div
     class="mt-4 flex flex-col gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
   >
@@ -77,7 +77,7 @@
       name="ttl-birth-date"
       label="Birth Date"
       type="date"
-      bind:value={settingsStore.ui.ttlBirthDate}
+      bind:value={settingsStore.clock.ttlBirthDate}
       onchange={() => settings.saveSettingsToStorage()}
     />
 
@@ -88,7 +88,7 @@
       type="number"
       min={MIN_TTL_LIFE_EXPECTANCY_YEARS}
       max={MAX_TTL_LIFE_EXPECTANCY_YEARS}
-      bind:value={settingsStore.ui.ttlLifeExpectancyYears}
+      bind:value={settingsStore.clock.ttlLifeExpectancyYears}
       onchange={handleLifeExpectancyChange}
     />
 
@@ -98,7 +98,7 @@
         name="ttl-unit"
         label="Time to Live Unit"
         options={ttlUnitOptions}
-        bind:value={settingsStore.ui.ttlUnit}
+        bind:value={settingsStore.clock.ttlUnit}
         onchange={() => settings.saveSettingsToStorage()}
       />
     </div>

@@ -1,3 +1,11 @@
+import {
+  days,
+  getBrowserLocale,
+  hours,
+  seconds,
+  weeks,
+} from '@melledijkstra/toolbox'
+
 export const TTL_UNITS = ['seconds', 'hours', 'days', 'weeks'] as const
 
 export type TimeToLiveUnit = (typeof TTL_UNITS)[number]
@@ -29,15 +37,16 @@ export interface CalculateTimeToLiveOptions {
   lifeExpectancyYears: number
   unit: TimeToLiveUnit
   now?: Date
+  locale?: string
 }
 
 const BIRTH_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
 const UNIT_MS: Record<TimeToLiveUnit, number> = {
-  seconds: 1000,
-  hours: 60 * 60 * 1000,
-  days: 24 * 60 * 60 * 1000,
-  weeks: 7 * 24 * 60 * 60 * 1000,
+  seconds: seconds(1),
+  hours: hours(1),
+  days: days(1),
+  weeks: weeks(1),
 }
 
 const UNIT_LABELS: Record<
@@ -49,8 +58,6 @@ const UNIT_LABELS: Record<
   days: { singular: 'day', plural: 'days' },
   weeks: { singular: 'week', plural: 'weeks' },
 }
-
-const numberFormatter = new Intl.NumberFormat('en-US')
 
 export function isTimeToLiveUnit(value: unknown): value is TimeToLiveUnit {
   return (
@@ -116,10 +123,12 @@ export function calculateTargetDate(
 
 export function formatTimeToLive(
   value: number,
-  unit: TimeToLiveUnit
+  unit: TimeToLiveUnit,
+  locale?: string
 ): FormattedTimeToLive {
   const safeValue = Math.max(0, Math.floor(value))
-  const formattedValue = numberFormatter.format(safeValue)
+  const resolvedLocale = locale ?? getBrowserLocale()
+  const formattedValue = new Intl.NumberFormat(resolvedLocale).format(safeValue)
   const labels = UNIT_LABELS[unit]
   const unitLabel = safeValue === 1 ? labels.singular : labels.plural
 
@@ -135,6 +144,7 @@ export function calculateTimeToLive({
   lifeExpectancyYears,
   unit,
   now = new Date(),
+  locale,
 }: CalculateTimeToLiveOptions): TimeToLiveResult | null {
   const targetDate = calculateTargetDate(birthDate, lifeExpectancyYears)
   if (!targetDate) {
@@ -145,7 +155,7 @@ export function calculateTimeToLive({
   const isExpired = remainingMs <= 0
   const clampedMs = Math.max(0, remainingMs)
   const value = Math.floor(clampedMs / UNIT_MS[unit])
-  const formatted = formatTimeToLive(value, unit)
+  const formatted = formatTimeToLive(value, unit, locale)
 
   return {
     value,
