@@ -4,22 +4,25 @@ import {
   CreateFocusSessionInputSchema,
   IdParamSchema,
   UpdateFocusSessionInputSchema,
+  type FocusSession,
 } from '@melledijkstra/api/schemas'
-import {
-  toFocusSessionDto,
-  toFocusSessionWriteRow,
-} from '../mappers/focus-sessions.ts'
+import { parseJsonFields, serializeJsonFields } from '../db-json.ts'
 import { parseBody, parseParams } from '../middleware/validate.ts'
-import type { FocusSessionRow } from '../types.ts'
 
 const FOCUS_SESSIONS_TABLE = 'focus-sessions'
+const JSON_COLUMNS = ['tags'] as const satisfies readonly (keyof FocusSession)[]
+
+function deserializeRow(row: Record<string, unknown>): FocusSession {
+  return parseJsonFields<FocusSession>(row, JSON_COLUMNS)
+}
 
 export function createFocusSessionsRouter(db: Knex): Router {
   const router = Router()
 
   router.get('/', async (_req, res) => {
-    const rows = await db<FocusSessionRow>(FOCUS_SESSIONS_TABLE).select('*')
-    res.json(rows.map(toFocusSessionDto))
+    const rows =
+      await db<Record<string, unknown>>(FOCUS_SESSIONS_TABLE).select('*')
+    res.json(rows.map(deserializeRow))
   })
 
   router.post('/', async (req, res) => {
@@ -28,14 +31,14 @@ export function createFocusSessionsRouter(db: Knex): Router {
       return
     }
     const now = new Date().toISOString()
-    const [row] = await db<FocusSessionRow>(FOCUS_SESSIONS_TABLE)
+    const [row] = await db<Record<string, unknown>>(FOCUS_SESSIONS_TABLE)
       .insert({
-        ...toFocusSessionWriteRow(payload),
-        created_at: now,
-        updated_at: now,
+        ...serializeJsonFields(payload, JSON_COLUMNS),
+        createdAt: now,
+        updatedAt: now,
       })
       .returning('*')
-    res.status(201).json(toFocusSessionDto(row))
+    res.status(201).json(deserializeRow(row))
   })
 
   router.get('/:id', async (req, res) => {
@@ -48,7 +51,7 @@ export function createFocusSessionsRouter(db: Knex): Router {
     if (!params) {
       return
     }
-    const row = await db<FocusSessionRow>(FOCUS_SESSIONS_TABLE)
+    const row = await db<Record<string, unknown>>(FOCUS_SESSIONS_TABLE)
       .select('*')
       .where({ id: params.id })
       .first()
@@ -56,7 +59,7 @@ export function createFocusSessionsRouter(db: Knex): Router {
       res.status(404).json({ error: 'Session not found' })
       return
     }
-    res.json(toFocusSessionDto(row))
+    res.json(deserializeRow(row))
   })
 
   router.put('/:id', async (req, res) => {
@@ -73,18 +76,22 @@ export function createFocusSessionsRouter(db: Knex): Router {
     if (!payload) {
       return
     }
-    const [row] = await db<FocusSessionRow>(FOCUS_SESSIONS_TABLE)
+    const [row] = await db<Record<string, unknown>>(FOCUS_SESSIONS_TABLE)
       .where({ id: params.id })
       .update({
-        ...toFocusSessionWriteRow(payload),
-        updated_at: new Date().toISOString(),
+        topic: null,
+        habitId: null,
+        taskId: null,
+        tags: null,
+        ...serializeJsonFields(payload, JSON_COLUMNS),
+        updatedAt: new Date().toISOString(),
       })
       .returning('*')
     if (!row) {
       res.status(404).json({ error: 'Session not found' })
       return
     }
-    res.json(toFocusSessionDto(row))
+    res.json(deserializeRow(row))
   })
 
   router.delete('/:id', async (req, res) => {
@@ -97,7 +104,7 @@ export function createFocusSessionsRouter(db: Knex): Router {
     if (!params) {
       return
     }
-    const deleted = await db<FocusSessionRow>(FOCUS_SESSIONS_TABLE)
+    const deleted = await db(FOCUS_SESSIONS_TABLE)
       .where({ id: params.id })
       .del()
     if (!deleted) {

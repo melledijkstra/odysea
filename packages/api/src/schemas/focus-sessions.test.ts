@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { IdParamSchema } from './common'
 import {
   CreateFocusSessionInputSchema,
   FocusSessionSchema,
-  IdParamSchema,
   UpdateFocusSessionInputSchema,
 } from './focus-sessions'
 import {
@@ -108,6 +108,20 @@ describe('FocusSessionSchema', () => {
   it('accepts a complete FocusSession DTO', () => {
     const parsed = FocusSessionSchema.parse(SAMPLE_FOCUS_SESSION)
     expect(parsed).toEqual(SAMPLE_FOCUS_SESSION)
+  })
+
+  it('accepts null values for optional fields as returned by SQLite', () => {
+    const parsed = FocusSessionSchema.parse({
+      ...SAMPLE_FOCUS_SESSION,
+      topic: null,
+      habitId: null,
+      taskId: null,
+      tags: null,
+    })
+    expect(parsed.topic).toBeNull()
+    expect(parsed.habitId).toBeNull()
+    expect(parsed.taskId).toBeNull()
+    expect(parsed.tags).toBeNull()
   })
 
   it('rejects a FocusSession missing server-managed fields', () => {

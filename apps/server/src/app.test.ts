@@ -124,10 +124,10 @@ describe('Odysea server', () => {
       expect(getRes.status).toBe(200)
       expect(await getRes.json()).toEqual(created)
 
-      // Seed an older updated_at timestamp to deterministically verify updatedAt changes on PUT
+      // Seed an older updatedAt timestamp to deterministically verify updatedAt changes on PUT
       await db('focus-sessions')
         .where({ id: created.id })
-        .update({ updated_at: STALE_TIMESTAMP })
+        .update({ updatedAt: STALE_TIMESTAMP })
 
       // Update
       const updateRes = await fetch(`${baseUrl}/focus-sessions/${created.id}`, {
@@ -169,10 +169,10 @@ describe('Odysea server', () => {
       })
       expect(res.status).toBe(201)
       const created = FocusSessionSchema.parse(await res.json())
-      expect(created.topic).toBeUndefined()
-      expect(created.habitId).toBeUndefined()
-      expect(created.taskId).toBeUndefined()
-      expect(created.tags).toBeUndefined()
+      expect(created.topic).toBeNull()
+      expect(created.habitId).toBeNull()
+      expect(created.taskId).toBeNull()
+      expect(created.tags).toBeNull()
     })
 
     it('trims topic, taskId, and tags whitespace on POST', async () => {

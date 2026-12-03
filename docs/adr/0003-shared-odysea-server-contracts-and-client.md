@@ -10,23 +10,24 @@ Accepted
 
 `apps/server` (Node.js + Express + SQLite via Knex) is evolving into the central backend for Odysea's personal productivity data (`focus-sessions`, and upcoming `habits`, `notes`, etc.) consumed by `apps/extension` as well as future clients (`apps/cli`, `apps/looper`).
 
-Previously, data models had diverged across workspaces (`apps/server/src/types.ts` vs `apps/extension/src/db/focus.ts`), request validation in `apps/server` was hand-rolled per route, and there was no typed HTTP client for communicating with `apps/server`. As more tables and CRUD endpoints are added, duplicating types, validation rules, and `fetch` boilerplate across apps would increase drift and maintenance overhead.
+Previously, data models had diverged across workspaces (`apps/server/src/types.ts` vs `apps/extension/src/db/focus.ts`), request validation in `apps/server` was hand-rolled per route, and there was no typed HTTP client for communicating with `apps/server`. As more tables and CRUD endpoints are added, duplicating types, validation rules, and mapping/transform boilerplate across layers would increase drift and maintenance overhead.
 
 ## Decisions
 
 1. **Colocate Shared Schemas in `@melledijkstra/api/schemas` Subpath**:
-   - Export runtime schemas and inferred DTO types from a dedicated `./schemas` subpath entry in `@melledijkstra/api` (`packages/api/tsdown.config.ts` and `packages/api/package.json` `exports`), mirroring `@melledijkstra/toolbox/node`.
+   - Export runtime schemas and inferred types from a dedicated `./schemas` subpath entry in `@melledijkstra/api` (`packages/api/tsdown.config.ts` and `packages/api/package.json` `exports`), mirroring `@melledijkstra/toolbox/node`.
    - Do not create a separate workspace package yet. The subpath export keeps `apps/server` imports lightweight and pure (no `BaseClient`, `@melledijkstra/auth`, or `@melledijkstra/storage` bundled into the schemas entry) while avoiding new-package boilerplate.
-   - Re-export the inferred DTO types from the root `@melledijkstra/api` entrypoint for convenience in frontend/client code.
+   - Re-export the inferred types from the root `@melledijkstra/api` entrypoint for convenience in frontend/client code.
 
-2. **Use Zod as the Single Source of Truth**:
+2. **Use Zod as the Single Source of Truth with Shared Primitives**:
    - Manage `zod` in `pnpm-workspace.yaml` `catalog:` and declare it in `@melledijkstra/api` (and `@odysea/server` for Express validation middleware).
-   - Define runtime validation schemas (e.g., `IdParamSchema`, `FocusSessionSchema`, `CreateFocusSessionInputSchema`, `UpdateFocusSessionInputSchema`) once and derive TypeScript types via `z.infer<...>`.
+   - Extract reusable primitives (`PositiveIntSchema`, `IsoDateTimeSchema`, `TrimmedNonEmptyStringSchema`, `TagsSchema`, `IdParamSchema`, `BaseEntitySchema`) into `packages/api/src/schemas/common.ts` so upcoming resources (`habits`, `notes`, etc.) share consistent validation rules.
+   - Define resource schemas (e.g., `FocusSessionSchema`, `CreateFocusSessionInputSchema`, `UpdateFocusSessionInputSchema`) once and derive TypeScript types via `z.infer<...>`.
 
-3. **Maintain Three-Layer Model Separation**:
-   - **SQLite Row (server-private)**: Lives in `apps/server`, uses `snake_case` columns matching Knex migrations (e.g., `start_date_time`, JSON-serialized `tags`), and converts to/from API DTOs through a thin mapper.
-   - **Wire / API DTO (shared)**: Lives in `@melledijkstra/api/schemas`, uses JSON-safe `camelCase` fields with ISO-8601 datetime strings.
-   - **Local / IndexedDB Model (extension-private)**: Lives in `apps/extension`. Where local storage is already JSON-compatible (such as `focus` sessions storing ISO-8601 strings), it can directly use the shared DTO type; where local storage needs extra client-only fields or different shapes, it maps cleanly to/from the API DTO.
+3. **Unify the Data Model Across Database, Server, and Clients**:
+   - Use the **exact same `camelCase` field names and ISO-8601 datetime strings** across SQLite columns, the Express HTTP API, and client storage (such as IndexedDB in `apps/extension`).
+   - Model optional fields as `.nullish()` (`T | null | undefined`) in the shared Zod schemas so SQLite `NULL` values match the shared model directly without per-model row types, field-renaming mappers, or null-stripping wrappers.
+   - For structured fields that SQLite cannot store natively (such as `tags: string[]`), use a single tiny generic JSON-column helper (`apps/server/src/db-json.ts`) rather than per-model mappers.
 
 4. **Provide a Typed `OdyseaServerClient` in `@melledijkstra/api`**:
    - Implement `OdyseaServerClient` extending `BaseClient` in `packages/api/src/services/odysea.ts`, organized into resource namespaces (starting with `focusSessions`) with typed CRUD methods (`list`, `get`, `create`, `update`, `delete`).
@@ -34,7 +35,7 @@ Previously, data models had diverged across workspaces (`apps/server/src/types.t
 
 ## Consequences
 
-- **Positive**: Single source of truth for runtime validation and TypeScript types across `apps/server`, `apps/extension`, and other workspace apps.
+- **Positive**: Single unified model and validation contract across SQLite, `apps/server`, `apps/extension`, and future workspace apps — eliminating per-model row types and mapping/transform boilerplate.
 - **Positive**: Lightweight subpath import (`@melledijkstra/api/schemas`) avoids pulling browser/auth dependencies into Node.js server code.
-- **Positive**: Adding future resources (`habits`, `notes`, etc.) follows a repeatable pattern: schema in `packages/api/src/schemas/`, resource namespace on `OdyseaServerClient`, Knex migration + row mapper + validated Express router in `apps/server`.
+- **Positive**: Adding future resources (`habits`, `notes`, etc.) follows a repeatable pattern: compose schemas from `common.ts` in `packages/api/src/schemas/`, add a resource namespace on `OdyseaServerClient`, and add a matching `camelCase` Knex migration + validated Express router in `apps/server`.
 - **Negative**: `@melledijkstra/api` must be built (`pnpm --filter @melledijkstra/api build`) before consumers resolve updated `./dist/schemas.*` artifacts (handled automatically by Turborepo task dependencies).
