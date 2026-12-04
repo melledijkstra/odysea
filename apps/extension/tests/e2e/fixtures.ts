@@ -8,13 +8,13 @@ export const test = base.extend<{
   context: BrowserContext
   extensionId: string
 }>({
-  // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+  context: async ({ viewport }, use) => {
     // Path to the built extension
     const pathToExtension = path.join(__dirname, '../../dist')
     console.log('Loading extension from:', pathToExtension)
     const context = await chromium.launchPersistentContext('', {
       headless: false, // Must be headed for extensions in many cases
+      viewport,
       args: [
         `--disable-extensions-except=${pathToExtension}`,
         `--load-extension=${pathToExtension}`,
