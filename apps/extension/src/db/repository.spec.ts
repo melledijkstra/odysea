@@ -57,8 +57,8 @@ describe('IndexedDBRepository', () => {
   it('does not add timestamps when timestamps option is disabled', async () => {
     vi.mocked(db.storeInDB).mockResolvedValue(7)
     const repo = new IndexedDBRepository('focus')
-    const start = new Date('2025-01-01T10:00:00Z')
-    const end = new Date('2025-01-01T10:25:00Z')
+    const start = '2025-01-01T10:00:00.000Z'
+    const end = '2025-01-01T10:25:00.000Z'
 
     const created = await repo.add({
       startDateTime: start,

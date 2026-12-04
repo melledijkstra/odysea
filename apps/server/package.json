@@ -13,13 +13,15 @@
     "migrate": "tsx scripts/migrate --knexfile ./knexfile.ts migrate:latest"
   },
   "dependencies": {
+    "@melledijkstra/api": "workspace:*",
     "@melledijkstra/toolbox": "workspace:*",
     "cors": "^2.8.6",
     "dotenv": "catalog:",
     "express": "catalog:",
     "knex": "^3.3.0",
     "sqlite3": "^6.0.1",
-    "tsx": "catalog:"
+    "tsx": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",

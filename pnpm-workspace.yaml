@@ -76,3 +76,4 @@ catalog:
   'dotenv': ^17.4.2
   typescript: ^6.0.3
   '@types/node': ^25.9.8
+  zod: ^4.3.6

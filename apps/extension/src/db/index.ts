@@ -1,8 +1,8 @@
 import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase, StoreNames, StoreValue } from 'idb'
+import type { FocusSession } from '@melledijkstra/api/schemas'
 import type { Habit } from './habits'
 import type { Note } from './notes'
-import type { FocusSession } from './focus'
 import { Logger } from '@/logger'
 
 export const dbLogger = new Logger('db')

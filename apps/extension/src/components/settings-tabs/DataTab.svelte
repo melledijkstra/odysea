@@ -1,6 +1,7 @@
 <script lang="ts">
+  import type { FocusSession } from '@melledijkstra/api/schemas'
   import { Button } from '@melledijkstra/ui/svelte'
-  import { focusRepository, type FocusSession } from '@/db/focus'
+  import { focusRepository } from '@/db/focus'
   import { habitsRepository, type Habit } from '@/db/habits'
   import { notesRepository, type Note } from '@/db/notes'
   import type { IndexedDBRepository } from '@/db/repository'
