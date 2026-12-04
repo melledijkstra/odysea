@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill'
 import type { BackgroundService } from '@/services/types'
-import { bgLogger } from '@/background.entry'
+import { Logger } from '@/logger'
 import {
   getPomodoroState,
   pomodoroComplete,
@@ -11,6 +11,8 @@ import {
 } from '@/modules/focus/messages'
 import { Timer, minutes } from '@melledijkstra/toolbox'
 import type { Mode, PomodoroState } from '@/modules/focus/types'
+
+const bgLogger = new Logger('FocusService')
 
 const WORK_DURATION = minutes(25)
 // break duration defaults to five minutes

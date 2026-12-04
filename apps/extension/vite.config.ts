@@ -68,7 +68,7 @@ const viteConfig = defineConfig(({ mode }) => ({
   },
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname, '/src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
 }))

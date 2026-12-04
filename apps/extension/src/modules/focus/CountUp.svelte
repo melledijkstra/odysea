@@ -1,19 +1,20 @@
 <script lang="ts">
   import { Button } from '@melledijkstra/ui/svelte'
-  import { Timer } from '@melledijkstra/toolbox'
-  import { formatSeconds } from '@melledijkstra/toolbox'
+  import { Timer, formatSeconds } from '@melledijkstra/toolbox'
   import { onMount } from 'svelte'
 
-  const { onMinutePassed } = $props()
+  interface Props {
+    onMinutePassed: () => void
+  }
+
+  const { onMinutePassed }: Props = $props()
 
   let seconds = $state(0)
   const displaySeconds = $derived(formatSeconds(seconds))
-  const timer = $state(
-    new Timer({
-      duration: Infinity,
-      interval: 1000,
-    })
-  )
+  const timer = new Timer({
+    duration: Infinity,
+    interval: 1000,
+  })
 
   function start() {
     timer.start()
@@ -31,6 +32,10 @@
       }
       seconds++
     })
+
+    return () => {
+      timer.stop()
+    }
   })
 </script>
 

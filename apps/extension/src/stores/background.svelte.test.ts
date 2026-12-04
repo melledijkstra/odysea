@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { background, setBackgroundImage } from './background.svelte'
+import {
+  background,
+  loadBackgroundImage,
+  setBackgroundImage,
+} from './background.svelte'
 
 describe('background store', () => {
   let originalImage: typeof globalThis.Image
@@ -68,5 +72,25 @@ describe('background store', () => {
     await setBackgroundImage(successUrl)
     expect(background.url).toBe(successUrl)
     expect(background.error).toBe(false)
+  })
+
+  it('loadBackgroundImage updates store when fetcher resolves with image data', async () => {
+    await loadBackgroundImage(async () => ({
+      imageData: 'https://example.com/daily.jpg',
+    }))
+    expect(background.url).toBe('https://example.com/daily.jpg')
+    expect(background.error).toBe(false)
+  })
+
+  it('loadBackgroundImage sets error state when fetcher returns undefined or throws', async () => {
+    await loadBackgroundImage(async () => undefined)
+    expect(background.url).toBeUndefined()
+    expect(background.error).toBe(true)
+
+    await loadBackgroundImage(async () => {
+      throw new Error('network failure')
+    })
+    expect(background.url).toBeUndefined()
+    expect(background.error).toBe(true)
   })
 })

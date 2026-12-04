@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { loadModule, type ModuleID } from '@/modules'
+  import type { ModuleID } from '@/modules'
+  import ModuleLoader from '@/components/ModuleLoader.svelte'
   import { mdiHomeOutline, mdiPlus } from '@mdi/js'
   import { appState, switchAppMode } from '@/app-state.svelte'
   import { settingsStore } from '@/settings/index.svelte'
@@ -13,11 +14,7 @@
 
 {#snippet module(moduleId: ModuleID)}
   {#if settingsStore.modules?.[moduleId]}
-    {#await loadModule(moduleId) then Module}
-      {#if Module.trigger}
-        <Module.trigger />
-      {/if}
-    {/await}
+    <ModuleLoader id={moduleId} type="trigger" />
   {/if}
 {/snippet}
 

@@ -10,8 +10,6 @@ import {
   type TimeToLiveUnit,
 } from '@/utils/timeToLive'
 
-let changeListenersSet = false
-
 export type BreathingSettings = {
   durationMinutes: number
   inhaleSeconds: number
@@ -185,6 +183,7 @@ export class Settings implements ILogger {
   // this is used to prevent triggering the storage change listener when settings
   // were changed by the same source as the listener
   private isLocalSettingsChange = false
+  private changeListenerRegistered = false
   private storage: browser.Storage.StorageArea = browser.storage.sync
 
   public async initialize() {
@@ -203,7 +202,7 @@ export class Settings implements ILogger {
     this.removeSettingsChangeListener()
   }
 
-  private mergeWithDefaults(
+  public mergeWithDefaults(
     storageSettings?: Partial<SettingsState>
   ): SettingsState {
     const rawUi = storageSettings?.ui as
@@ -213,11 +212,23 @@ export class Settings implements ILogger {
     return {
       ...DEFAULT_SETTINGS,
       ...storageSettings,
+      network: {
+        ...DEFAULT_SETTINGS.network,
+        ...storageSettings?.network,
+      },
+      modules: {
+        ...DEFAULT_SETTINGS.modules,
+        ...storageSettings?.modules,
+      },
       ui: {
         ...DEFAULT_SETTINGS.ui,
         ...uiSettings,
       },
       clock: mergeClockSettings(storageSettings?.clock, legacyUiClockMode),
+      apiKeys: {
+        ...DEFAULT_SETTINGS.apiKeys,
+        ...storageSettings?.apiKeys,
+      },
       supabase: {
         ...DEFAULT_SETTINGS.supabase,
         ...storageSettings?.supabase,
@@ -238,26 +249,26 @@ export class Settings implements ILogger {
 
     this.loading = true
 
-    const { settings: storageSettings } = (await this.storage.get(
-      SETTINGS_KEY
-    )) as { settings?: Partial<SettingsState> }
+    try {
+      const { settings: storageSettings } = (await this.storage.get(
+        SETTINGS_KEY
+      )) as { settings?: Partial<SettingsState> }
 
-    this.logger.log('syncing settings store with storage...', {
-      storageSettings,
-    })
+      this.logger.log('syncing settings store with storage...', {
+        storageSettings,
+      })
 
-    const mergedSettings = this.mergeWithDefaults(storageSettings)
+      const mergedSettings = this.mergeWithDefaults(storageSettings)
 
-    Object.assign(settingsStore, mergedSettings)
+      Object.assign(settingsStore, mergedSettings)
 
-    if (!changeListenersSet) {
-      this.storage.onChanged?.addListener((changes) =>
-        this.onStorageSettingsChanged(changes)
-      )
-      changeListenersSet = true
+      if (!this.changeListenerRegistered) {
+        this.storage.onChanged?.addListener(this.onStorageSettingsChanged)
+        this.changeListenerRegistered = true
+      }
+    } finally {
+      this.loading = false
     }
-
-    this.loading = false
   }
 
   async getSettingsFromStorage(): Promise<SettingsState> {
@@ -270,20 +281,25 @@ export class Settings implements ILogger {
 
   saveSettingsToStorage = async () => {
     this.isLocalSettingsChange = true
-    // make sure we don't save the loaded property to storage
-    const settingsToStore = structuredClone($state.snapshot(settingsStore))
-    delete settingsToStore.loaded
-    this.logger.log('Saving settings to storage', {
-      settingsToStore,
-    })
-    await this.storage.set({ settings: settingsToStore })
-    this.isLocalSettingsChange = false
+    try {
+      // make sure we don't save the loaded property to storage
+      const settingsToStore = structuredClone($state.snapshot(settingsStore))
+      delete settingsToStore.loaded
+      this.logger.log('Saving settings to storage', {
+        settingsToStore,
+      })
+      await this.storage.set({ settings: settingsToStore })
+    } finally {
+      this.isLocalSettingsChange = false
+    }
   }
 
   removeSettingsChangeListener() {
-    this.storage.onChanged?.removeListener((changes) =>
-      this.onStorageSettingsChanged(changes)
-    )
+    if (!this.changeListenerRegistered) {
+      return
+    }
+    this.storage.onChanged?.removeListener(this.onStorageSettingsChanged)
+    this.changeListenerRegistered = false
   }
 
   onStorageSettingsChanged = (

@@ -38,9 +38,7 @@
         provider === 'google' ? getAllGoogleServiceScopes() : undefined
       const authToken = await client.getAuthToken(true, requestedScopes)
       const scopes = await client.getGrantedScopes()
-      logger.log(
-        `Authenticated with ${provider}, token: ${authToken}, scopes: ${scopes}`
-      )
+      logger.log(`Authenticated with ${provider}, scopes: ${scopes.join(', ')}`)
       authState.update(provider, !!authToken, scopes)
     } catch (e) {
       logger.error(`Failed to authenticate with ${provider}`, e)
@@ -80,6 +78,7 @@
 <h1 class="text-xl mb-3">Authentication Configurations</h1>
 <div class="flex flex-col gap-3 mb-6">
   <Input
+    type="password"
     label="OpenWeather API Key"
     bind:value={settingsStore.apiKeys.weather}
     onchange={saveApiKeys}
@@ -90,6 +89,7 @@
     onchange={saveApiKeys}
   />
   <Input
+    type="password"
     label="Google Client Secret"
     bind:value={settingsStore.apiKeys.google_client_secret}
     onchange={saveApiKeys}

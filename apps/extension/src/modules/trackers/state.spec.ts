@@ -115,4 +115,26 @@ describe('Trackers', () => {
       expect(trackers.metrics[0].name).toBe('Holiday')
     }
   })
+
+  it('calls destroy() on removed and replaced trackers', () => {
+    const trackers = new Trackers()
+    trackers.setSleepEnabled(true)
+    trackers.setGmailEnabled(true)
+    trackers.addWorldClock('NY', 'America/New_York', true)
+
+    const sleepDestroy = vi.spyOn(trackers.metrics[0], 'destroy')
+    const gmailDestroy = vi.spyOn(trackers.metrics[1], 'destroy')
+    const clock = trackers.metrics[2]
+    const clockDestroy = vi.spyOn(clock, 'destroy')
+
+    trackers.setSleepEnabled(false)
+    expect(sleepDestroy).toHaveBeenCalledTimes(1)
+
+    trackers.updateMetric(clock.id, { name: 'NYC' })
+    expect(clockDestroy).toHaveBeenCalledTimes(1)
+
+    trackers.destroy()
+    expect(gmailDestroy).toHaveBeenCalledTimes(1)
+    expect(trackers.metrics).toHaveLength(0)
+  })
 })

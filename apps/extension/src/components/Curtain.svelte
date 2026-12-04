@@ -1,23 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { unsplashClient } from '@/api/unsplash'
-  import { background, setBackgroundImage } from '@/stores/background.svelte'
+  import { loadBackgroundImage } from '@/stores/background.svelte'
 
   let loaded = $state(false)
 
   onMount(async () => {
     try {
-      const result = await unsplashClient.getDailyImage()
-
-      if (result) {
-        await setBackgroundImage(result.imageData, result.info)
-      } else {
-        background.error = true
-        background.url = undefined
-      }
-    } catch {
-      background.error = true
-      background.url = undefined
+      await loadBackgroundImage(() => unsplashClient.getDailyImage())
     } finally {
       loaded = true
     }

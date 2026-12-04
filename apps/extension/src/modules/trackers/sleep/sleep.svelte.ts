@@ -1,100 +1,50 @@
-import { Tracker, type TrackerFactory } from '../tracker.svelte'
+import { AuthenticatedPollingTracker } from '../authenticated-polling-tracker.svelte'
+import type { TrackerFactory } from '../tracker.svelte'
 import type { SleepTracker } from '../types'
-import { WebLocalStorage } from '@melledijkstra/storage'
 import { SLEEP_SCOPE } from '@/oauth2/scope-registry'
 import { authState } from '@/oauth2/auth.state.svelte'
 import { GoogleHealthApiClient } from '@melledijkstra/api'
-import {
-  formatDurationMinutes,
-  hours,
-  repeatEvery,
-} from '@melledijkstra/toolbox'
-import { untrack } from 'svelte'
+import { formatDurationMinutes, hours } from '@melledijkstra/toolbox'
 
 const STORAGE_KEY = 'googlehealth::sleep_minutes'
 
-export class Sleep extends Tracker implements SleepTracker {
+export class Sleep
+  extends AuthenticatedPollingTracker<number>
+  implements SleepTracker
+{
   readonly id = 'sleep' as const
   readonly type = 'sleep' as const
   declare name: string
-  minutes = $state<number | undefined>(undefined)
 
-  private cache = new WebLocalStorage()
-  private client: GoogleHealthApiClient
-  private cancelUpdater?: () => void
-  private effectCleanup?: () => void
+  private client = new GoogleHealthApiClient(authState.clients['google-health'])
 
   constructor(pinned: boolean = true, minutes?: number) {
-    super('sleep', pinned, 'Sleep')
+    super({
+      id: 'sleep',
+      name: 'Sleep',
+      pinned,
+      icon: '/icons/google-health.svg',
+      provider: 'google-health',
+      scopes: [SLEEP_SCOPE],
+      cacheKey: STORAGE_KEY,
+      cacheTtlMs: hours(1),
+      pollIntervalMs: hours(1),
+    })
     this.name = 'Sleep'
     this.minutes = minutes
-    this.icon = '/icons/google-health.svg'
-    this.client = new GoogleHealthApiClient(authState.clients['google-health'])
     this.init()
   }
 
-  get authenticated() {
-    return authState.hasScopes('google-health', [SLEEP_SCOPE])
+  get minutes(): number | undefined {
+    return this.data
   }
 
-  init() {
-    this.effectCleanup = $effect.root(() => {
-      $effect(() => {
-        if (this.authenticated) {
-          untrack(() => {
-            this.fetchData().catch((error) => {
-              console.error('Error fetching sleep data:', error)
-            })
-          })
-        } else {
-          this.minutes = undefined
-        }
-      })
-    })
-
-    this.cancelUpdater = repeatEvery(() => {
-      if (this.authenticated) {
-        this.fetchData().catch((error) => {
-          console.error('Error fetching sleep data:', error)
-        })
-      }
-    }, hours(1))
+  set minutes(value: number | undefined) {
+    this.data = value
   }
 
-  override destroy() {
-    this.effectCleanup?.()
-    this.cancelUpdater?.()
-  }
-
-  async authenticate(): Promise<void> {
-    const tokenData = await authState.clients['google-health'].getAuthToken(
-      true,
-      [SLEEP_SCOPE]
-    )
-    if (tokenData) {
-      if (this.authenticated) {
-        await this.fetchData()
-      }
-    }
-  }
-
-  override get needsAuth(): boolean {
-    return !this.authenticated
-  }
-
-  async fetchData() {
-    const cacheSleepMinutes = await this.cache.get<number>(STORAGE_KEY)
-    if (cacheSleepMinutes !== undefined && cacheSleepMinutes !== null) {
-      this.minutes = cacheSleepMinutes
-      return
-    }
-
-    try {
-      this.minutes = await this.client.getSleep()
-      await this.cache.set(STORAGE_KEY, this.minutes, hours(1))
-    } catch (error) {
-      console.error('Error fetching sleep data:', error)
-    }
+  protected async fetchRemote(): Promise<number | undefined> {
+    return await this.client.getSleep()
   }
 
   setMinutes(minutes?: number) {

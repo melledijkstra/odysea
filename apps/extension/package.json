@@ -28,7 +28,6 @@
     "@types/chrome": "catalog:",
     "@types/node": "^25.9.8",
     "@types/webextension-polyfill": "catalog:",
-    "autoprefixer": "^10.6.1",
     "eslint": "catalog:",
     "jsdom": "^29.1.1",
     "storybook": "catalog:",

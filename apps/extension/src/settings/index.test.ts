@@ -109,4 +109,43 @@ describe('settings (Time-to-Live clock)', () => {
       }),
     })
   })
+
+  it('removes the exact registered storage change listener on destroy', async () => {
+    const addListener = vi.fn()
+    const removeListener = vi.fn()
+    const originalOnChanged = browser.storage.sync.onChanged
+    browser.storage.sync.onChanged = {
+      addListener,
+      removeListener,
+      hasListener: vi.fn(),
+    }
+
+    try {
+      await settings.syncSettingsStoreWithStorage()
+
+      expect(addListener).toHaveBeenCalledTimes(1)
+      const registeredListener = addListener.mock.calls[0][0]
+
+      settings.destroy()
+
+      expect(removeListener).toHaveBeenCalledWith(registeredListener)
+    } finally {
+      browser.storage.sync.onChanged = originalOnChanged
+    }
+  })
+
+  it('deep-merges partial nested sections with DEFAULT_SETTINGS in mergeWithDefaults', () => {
+    const merged = settings.mergeWithDefaults({
+      network: { serverlessHost: 'https://api.example.com', databaseUri: '' },
+      modules: { notes: true } as typeof DEFAULT_SETTINGS.modules,
+      ui: { showQuotes: false } as typeof DEFAULT_SETTINGS.ui,
+    })
+
+    expect(merged.network.serverlessHost).toBe('https://api.example.com')
+    expect(merged.modules.notes).toBe(true)
+    expect(merged.modules.habits).toBe(DEFAULT_SETTINGS.modules.habits)
+    expect(merged.ui.showQuotes).toBe(false)
+    expect(merged.ui.dailyImageQuery).toBe(DEFAULT_SETTINGS.ui.dailyImageQuery)
+    expect(merged.loaded).toBe(true)
+  })
 })
