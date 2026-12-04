@@ -19,6 +19,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.mts",
+        "default": "./dist/node.mjs"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
     }
   },
   "scripts": {
@@ -35,8 +45,8 @@
   },
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",
+    "@types/node": "catalog:",
     "eslint": "catalog:",
-    "octokit": "^5.0.5",
     "typescript": "catalog:"
   }
 }

@@ -19,8 +19,8 @@ The codebase is organized into two main directories: `apps/` for deployable appl
 
 Shared libraries published/consumed under the `@melledijkstra/*` scope:
 
-- **`api`** (`@melledijkstra/api`): Shared API base clients (`BaseClient`, `KeyBaseClient`, `TokenBaseClient`), typed service clients (`OdyseaServerClient`, Geolocation, GitHub `GithubApiClient`, Spotify, Unsplash `UnsplashClient`, OpenWeatherMap, and Google APIs: Account, Gmail including `sendEmail`, Health, Photos, Tasks), and the lightweight `@melledijkstra/api/schemas` subpath exporting unified Zod schemas and inferred types (see `docs/adr/0003-shared-odysea-server-contracts-and-client.md`).
-- **`auth`** (`@melledijkstra/auth`): OAuth2 authentication client (`AuthClient`), CLI OAuth flow handler, and provider configurations (GitHub, Google, Google Health, Spotify).
+- **`api`** (`@melledijkstra/api`): Shared API base clients (`BaseClient`, `ApiKeyBaseClient`, `TokenBaseClient`), typed service clients (`OdyseaServerClient`, Geolocation, GitHub `GithubApiClient`, Spotify, Unsplash `UnsplashClient`, OpenWeatherMap, and Google APIs: Account, Gmail including `sendEmail`, Health, Photos, Tasks), and the lightweight `@melledijkstra/api/schemas` subpath exporting unified Zod schemas and inferred types (see `docs/adr/0003-shared-odysea-server-contracts-and-client.md`).
+- **`auth`** (`@melledijkstra/auth`): OAuth2 authentication client (`AuthClient`) and provider configurations (GitHub, Google, Google Health, Spotify) on the browser-safe root entrypoint, plus a Node-specific `@melledijkstra/auth/node` subpath (`CliAuthFlowHandler`).
 - **`config`** (`@melledijkstra/config`): Shared tooling configurations exported via subpaths:
   - ESLint: `eslint/base.ts`, `eslint/node.ts`, `eslint/web.ts`, `eslint/svelte.ts`
   - TypeScript: `tsconfig/base.json`, `tsconfig/node.json`
@@ -28,7 +28,7 @@ Shared libraries published/consumed under the `@melledijkstra/*` scope:
 - **`extension`** (`@melledijkstra/extension`): Reusable browser extension utilities (navigation, tabs, messaging, auth flow handler, storage) and a `@melledijkstra/extension/testing` subpath (`createWebExtensionMock`) for Vitest mocks.
 - **`storage`** (`@melledijkstra/storage`): Storage and repository abstractions (`MemoryStorage`, `LocalStorage`, `WebCacheStorage`) plus a Node-specific `@melledijkstra/storage/node` subpath (`FileStorage`).
 - **`toolbox`** (`@melledijkstra/toolbox`): General utility functions (browser, date, error helpers such as `getErrorMessage`, `Logger`, `parsePort`, string helpers such as `slugify` and `capitalize`, timer/time utilities, weather helpers) plus a Node-specific `@melledijkstra/toolbox/node` subpath (XDG/path helpers).
-- **`ui`** (`@melledijkstra/ui`): Shared Svelte 5 UI components exported via `@melledijkstra/ui/svelte` (and `@melledijkstra/ui/styles.css`), built with Bits UI and TailwindCSS (including brand icons, `AnalogClock`, `AuthButton`, `DotCalendar`, `Tracker`, `Notification`, and core form/layout primitives).
+- **`ui`** (`@melledijkstra/ui`): Shared Svelte 5 UI components exported via `@melledijkstra/ui/svelte` (alongside `@melledijkstra/ui/utils` and `@melledijkstra/ui/styles.css`), built with Bits UI and TailwindCSS (including brand icons, `AnalogClock`, `AuthButton`, `DotCalendar`, `SearchBar`, `Tracker`, `Notification`, and core form/layout primitives).
 
 ## Preferred Technology Stack
 

@@ -1,8 +1,18 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalEnv": ["PORT", "CORS_ORIGIN", "DEV", "MODE", "CI", "NODE_ENV", "TZ"],
+  "globalPassThroughEnv": [
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "GITHUB_CLIENT_ID",
+    "GITHUB_CLIENT_SECRET",
+    "SPOTIFY_CLIENT_ID",
+    "SPOTIFY_CLIENT_SECRET",
+    "GITHUB_PAT"
+  ],
   "tasks": {
     "build": {
+      "env": ["ANALYZE", "VITE_*"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]

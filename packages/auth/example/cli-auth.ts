@@ -3,11 +3,11 @@ import { stdin as input, stdout as output } from 'node:process'
 import { FileStorage } from '@melledijkstra/storage/node'
 import {
   AuthClient,
-  CliAuthFlowHandler,
   GoogleAuthClient,
   GithubAuthClient,
   SpotifyAuthClient,
 } from '../src'
+import { CliAuthFlowHandler } from '../src/node'
 
 const AUTH_PROVIDERS = ['google', 'github', 'spotify'] as const
 

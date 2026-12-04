@@ -58,9 +58,6 @@ describe('AuthClient', () => {
       open: vi.fn(),
     }
 
-    process.env.GOOGLE_CLIENT_ID = 'test-client-id'
-    process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret'
-
     config = {
       clientId: 'test-client-id',
       clientSecret: 'test-client-secret',
