@@ -26,8 +26,11 @@ if (!response.ok) {
 const { name, html_url, public_repos } =
   (await response.json()) as GithubUserResponse
 
+const sanitize = (value: string | null): string =>
+  (value ?? 'N/A').replace(/[\r\n]/g, '')
+
 console.log(
-  `Name: ${name}, Profile URL: ${html_url}, Public Repositories: ${public_repos}`
+  `Name: ${sanitize(name)}, Profile URL: ${sanitize(html_url)}, Public Repositories: ${Number(public_repos)}`
 )
 
 export {}
