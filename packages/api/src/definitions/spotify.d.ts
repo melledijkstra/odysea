@@ -1,10 +1,25 @@
+export type SpotifyDeviceType =
+  | 'Computer'
+  | 'Smartphone'
+  | 'Speaker'
+  | 'TV'
+  | 'Tablet'
+  | 'AVR'
+  | 'STB'
+  | 'AudioDongle'
+  | 'GameConsole'
+  | 'CastVideo'
+  | 'CastAudio'
+  | 'Automobile'
+  | (string & {})
+
 export type Device = {
   id: string
   is_active: boolean
   is_private_session: boolean
   is_restricted: boolean
   name: string
-  type: 'computer' | 'smartphone' | 'speaker'
+  type: SpotifyDeviceType
   volume_percent: number // 0-100
   supports_volume: boolean
 }

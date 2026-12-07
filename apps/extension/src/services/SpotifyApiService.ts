@@ -39,12 +39,15 @@ export class SpotifyApiService {
     return this.api.availableDevices()
   }
 
-  async transferPlaybackDevice(deviceId: string): Promise<boolean> {
-    return this.api.transferPlaybackDevice(deviceId)
+  async transferPlaybackDevice(
+    deviceId: string,
+    play?: boolean
+  ): Promise<boolean> {
+    return this.api.transferPlaybackDevice(deviceId, play)
   }
 
-  async play(contextUri?: string): Promise<void> {
-    await this.api.play(contextUri)
+  async play(contextUri?: string, deviceId?: string): Promise<void> {
+    await this.api.play(contextUri, deviceId)
   }
 
   async pause(): Promise<void> {
