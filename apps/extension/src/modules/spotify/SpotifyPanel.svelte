@@ -55,6 +55,8 @@
       {controller}
       deviceId={spotifyState.deviceId}
       devices={spotifyState.devices}
+      isLoadingDevices={spotifyState.isLoadingDevices}
+      transferringDeviceId={spotifyState.transferringDeviceId}
     />
   {/if}
 </PopPanel>

@@ -27,6 +27,8 @@ import {
 } from '@/test-utils/spotify'
 import { stubBrowserLockApis, flushMicrotasks } from '@/test-utils/crossTabLock'
 import { TabLockStatus } from '@/utils/crossTabLock'
+import { restrictedDevice } from '@/fixtures/spotify/devices'
+import { notifications } from '@/stores/notifications.svelte'
 
 function createTestSubject(overrides: Partial<PlaybackState> = {}) {
   const authClient = createMockAuthClient()
@@ -52,6 +54,9 @@ describe('SpotifyController', () => {
     spotifyState.devices = []
     spotifyState.isPanelOpen = false
     spotifyState.tabLockStatus = TabLockStatus.Pending
+    spotifyState.isLoadingDevices = false
+    spotifyState.transferringDeviceId = null
+    notifications.splice(0, notifications.length)
 
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -466,6 +471,156 @@ describe('SpotifyController', () => {
       expect(result.hasMore).toBe(true)
       expect(result.items).toHaveLength(1)
       expect(result.items[0].uri).toBe(apiTrackFixture.uri)
+    })
+  })
+
+  describe('live device discovery', () => {
+    it('refreshDevices() updates devices and clears stale devices when all go offline', async () => {
+      const { controller, apiClient } = createTestSubject()
+      await controller.initialize()
+
+      apiClient.availableDevices.mockResolvedValue([apiDeviceFixture])
+      await controller.refreshDevices()
+      expect(spotifyState.devices).toEqual([apiDeviceFixture])
+      expect(spotifyState.isLoadingDevices).toBe(false)
+
+      // All devices go offline -> stale list must be cleared
+      apiClient.availableDevices.mockResolvedValue([])
+      await controller.refreshDevices()
+      expect(spotifyState.devices).toEqual([])
+      expect(spotifyState.isLoadingDevices).toBe(false)
+    })
+
+    it('syncState() refreshes devices even when Web SDK is not initialized', async () => {
+      const { controller, apiClient, playerService } = createTestSubject()
+      playerService.hasPlayer.mockReturnValue(false)
+      playerService.initialize.mockRejectedValue(new Error('Premium required'))
+      await controller.initialize()
+
+      apiClient.availableDevices.mockResolvedValue([apiDeviceFixture])
+      await controller.syncState()
+
+      expect(apiClient.availableDevices).toHaveBeenCalledTimes(1)
+      expect(spotifyState.devices).toEqual([apiDeviceFixture])
+    })
+  })
+
+  describe('playback transfer and fallback device targeting', () => {
+    it('preserves isPlaying=true when transferring playback to another device', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: true })
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = [
+        localSdkDeviceFixture,
+        { ...apiDeviceFixture, is_active: false },
+      ]
+
+      await controller.activateDevice(apiDeviceFixture.id)
+
+      expect(apiClient.transferPlaybackDevice).toHaveBeenCalledWith(
+        apiDeviceFixture.id,
+        true
+      )
+      expect(spotifyState.transferringDeviceId).toBeNull()
+    })
+
+    it('preserves isPlaying=false when transferring playback while paused', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: false })
+      await controller.initialize()
+      spotifyState.devices = [
+        localSdkDeviceFixture,
+        { ...apiDeviceFixture, is_active: false },
+      ]
+
+      await controller.activateDevice(apiDeviceFixture.id)
+
+      expect(apiClient.transferPlaybackDevice).toHaveBeenCalledWith(
+        apiDeviceFixture.id,
+        false
+      )
+    })
+
+    it('does not falsely mark device as active and adds error notification when transfer fails', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: true })
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = [
+        { ...localSdkDeviceFixture, is_active: true },
+        { ...apiDeviceFixture, is_active: false },
+      ]
+      controller.isPlayerActive = true
+      apiClient.transferPlaybackDevice.mockResolvedValue(false)
+
+      await controller.activateDevice(apiDeviceFixture.id)
+
+      expect(controller.isPlayerActive).toBe(true)
+      expect(
+        spotifyState.devices.find((d) => d.id === apiDeviceFixture.id)
+          ?.is_active
+      ).toBe(false)
+      expect(
+        spotifyState.devices.find((d) => d.id === localSdkDeviceFixture.id)
+          ?.is_active
+      ).toBe(true)
+      expect(spotifyState.transferringDeviceId).toBeNull()
+      expect(notifications).toHaveLength(1)
+      expect(notifications[0].type).toBe('error')
+      expect(notifications[0].message).toContain(apiDeviceFixture.name)
+    })
+
+    it('does not transfer playback to a restricted device', async () => {
+      const { controller, apiClient } = createTestSubject()
+      await controller.initialize()
+      spotifyState.devices = [localSdkDeviceFixture, restrictedDevice]
+
+      await controller.activateDevice(restrictedDevice.id)
+
+      expect(apiClient.transferPlaybackDevice).not.toHaveBeenCalled()
+      expect(spotifyState.transferringDeviceId).toBeNull()
+    })
+
+    it('playItem() falls back to local Web SDK deviceId when no device is active', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: false })
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = [{ ...localSdkDeviceFixture, is_active: false }]
+
+      const track: Track = { ...defaultTrack }
+      await controller.playItem(track)
+
+      expect(apiClient.play).toHaveBeenCalledWith(
+        track.uri,
+        localSdkDeviceFixture.id
+      )
+    })
+
+    it('play() falls back to local Web SDK deviceId when no device is active', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: false })
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = []
+
+      await controller.play()
+
+      expect(apiClient.play).toHaveBeenCalledWith(
+        undefined,
+        localSdkDeviceFixture.id
+      )
+    })
+
+    it('playItem() does not override deviceId when an external device is already active', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: false })
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = [
+        { ...localSdkDeviceFixture, is_active: false },
+        { ...apiDeviceFixture, is_active: true },
+      ]
+
+      const track: Track = { ...defaultTrack }
+      await controller.playItem(track)
+
+      expect(apiClient.play).toHaveBeenCalledWith(track.uri)
     })
   })
 })

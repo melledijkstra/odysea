@@ -2,33 +2,48 @@ import type { Device } from '@melledijkstra/api'
 
 export const devices: Device[] = [
   {
-    id: 'd90f9f5560d3a2202002d3db72668441321e5db6',
+    id: 'device-smartphone-1',
     is_active: true,
     is_private_session: false,
     is_restricted: false,
-    name: 'Iphone',
-    type: 'smartphone',
+    name: 'Test Smartphone',
+    type: 'Smartphone',
     volume_percent: 70,
     supports_volume: false,
   },
   {
-    id: '12005cbac470147c83e6070709ea78f43c4254a2',
+    id: 'device-computer-1',
     is_active: false,
     is_private_session: false,
     is_restricted: false,
     name: 'Web Player (Spotify)',
-    type: 'computer',
+    type: 'Computer',
     volume_percent: 34,
     supports_volume: true,
   },
   {
-    id: '324h5k2jkjkjk23434j23k4jkjkjkjkjfed24643',
+    id: 'device-speaker-1',
     is_active: false,
     is_private_session: true,
     is_restricted: false,
     name: 'Lounge Speaker',
-    type: 'speaker',
+    type: 'Speaker',
     volume_percent: 70,
     supports_volume: true,
   },
 ]
+
+export const restrictedDevice: Device = {
+  id: 'device-tv-restricted',
+  is_active: false,
+  is_private_session: false,
+  is_restricted: true,
+  name: 'Living Room TV',
+  type: 'TV',
+  volume_percent: 50,
+  supports_volume: false,
+}
+
+export const devicesWithRestricted: Device[] = [...devices, restrictedDevice]
+
+export const singleActiveDevice: Device[] = [devices[0]]
