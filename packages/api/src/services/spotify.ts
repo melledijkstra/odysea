@@ -17,6 +17,62 @@ export class SpotifyApiClient extends TokenBaseClient {
     super(BASE_URL, () => this.authClient.getAuthToken())
   }
 
+  override async request<T>(
+    endpoint: string,
+    config?: RequestInit,
+    queryParams?: URLSearchParams
+  ): Promise<T | undefined> {
+    const url = new URL(`${this.getBaseUrl()}${endpoint}`)
+
+    if (queryParams) {
+      url.search = queryParams.toString()
+    }
+
+    const headers = await this._getHeaders()
+
+    const response = await fetch(url.toString(), {
+      ...config,
+      headers: {
+        ...headers,
+        ...config?.headers,
+      },
+    })
+
+    if (!response.ok) {
+      let detail = response.statusText || 'Unknown error'
+      if (response.headers.get('content-type')?.includes('application/json')) {
+        try {
+          const body = (await response.json()) as {
+            error?: { message?: string; reason?: string } | string
+          }
+          if (typeof body?.error === 'string' && body.error) {
+            detail = body.error
+          } else if (body?.error && typeof body.error === 'object') {
+            const message = body.error.message
+            const reason = body.error.reason
+            if (message && reason) {
+              detail = `${message} (${reason})`
+            } else if (message) {
+              detail = message
+            }
+          }
+        } catch {
+          // Fallback to statusText if JSON parsing fails
+        }
+      }
+      throw new Error(`Spotify API error (${response.status}): ${detail}`)
+    }
+
+    if (
+      response.status !== 204 &&
+      response.headers.get('content-type')?.includes('application/json')
+    ) {
+      return (await response.json()) as T
+    }
+
+    return undefined
+  }
+
   async getPlaylistItems(playlistId: string): Promise<Track[]> {
     type Response = {
       items: Array<{
@@ -120,6 +176,9 @@ export class SpotifyApiClient extends TokenBaseClient {
     }
 
     if (Object.keys(body).length > 0) {
+      options.headers = {
+        'Content-Type': 'application/json',
+      }
       options.body = JSON.stringify(body)
     }
 

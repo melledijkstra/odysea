@@ -109,6 +109,15 @@ export type Track = {
   type: 'track'
 }
 
+export type Episode = {
+  id: string
+  uri: string
+  name: string
+  duration_ms: number
+  type: 'episode'
+  [key: string]: unknown
+}
+
 export type PlaybackState = {
   device: Device
   repeat_state: string
@@ -120,11 +129,11 @@ export type PlaybackState = {
       spotify: string
     }
     uri: string
-  }
+  } | null
   timestamp: number
-  progress_ms: number
+  progress_ms: number | null
   is_playing: boolean
-  item: Track
+  item: Track | Episode | null
   currently_playing_type: string
   actions: {
     interrupting_playback: boolean

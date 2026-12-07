@@ -111,6 +111,10 @@ export class SpotifyPlayerService {
     return this.player?.setVolume(volumePercent / 100)
   }
 
+  getVolume() {
+    return this.player?.getVolume()
+  }
+
   seek(positionMs: number) {
     return this.player?.seek(positionMs)
   }

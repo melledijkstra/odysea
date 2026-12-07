@@ -67,12 +67,20 @@ export class SpotifyApiService {
     await this.api.seek(positionMs)
   }
 
-  async getPlaybackState() {
+  async getPlaybackStateWithDevice() {
     const playbackState = await this.api.getPlaybackState()
     if (playbackState) {
-      return convertApiPlaybackState(playbackState)
+      return {
+        playbackState: convertApiPlaybackState(playbackState),
+        deviceId: playbackState.device?.id,
+      }
     }
     return undefined
+  }
+
+  async getPlaybackState() {
+    const result = await this.getPlaybackStateWithDevice()
+    return result?.playbackState
   }
 
   async toggleShuffle(state: boolean): Promise<void> {
