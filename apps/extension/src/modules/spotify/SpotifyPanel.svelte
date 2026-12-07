@@ -5,7 +5,11 @@
   import { TabLockStatus } from '@/utils/crossTabLock'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { AuthButton, Button, PopPanel } from '@melledijkstra/ui/svelte'
-  import type { PlaybackState } from 'MusicPlayer'
+  import type { PlaybackState, Playlist, Track } from 'MusicPlayer'
+  import {
+    usePlaylistsQuery,
+    usePlaylistTracksQuery,
+  } from '@/queries/musicplayer'
 
   const {
     playbackState,
@@ -14,6 +18,36 @@
     playbackState: PlaybackState
     controller: SpotifyController
   } = $props()
+
+  let selectedPlaylist = $state<Playlist | null>(null)
+
+  const playlistsQuery = usePlaylistsQuery(() => ({
+    controller,
+    enabled: authState.providers.spotify.isAuthenticated,
+  }))
+
+  const tracksQuery = usePlaylistTracksQuery(() => ({
+    controller,
+    playlist: selectedPlaylist,
+    enabled: authState.providers.spotify.isAuthenticated,
+  }))
+
+  const playlists = $derived.by(() => {
+    const seen: Record<string, true> = {}
+    const unique: Playlist[] = []
+    for (const page of playlistsQuery.data?.pages ?? []) {
+      for (const playlist of page.items) {
+        if (!seen[playlist.id]) {
+          seen[playlist.id] = true
+          unique.push(playlist)
+        }
+      }
+    }
+    return unique
+  })
+  const tracks = $derived(
+    tracksQuery.data?.pages.flatMap((page) => page.items) ?? []
+  )
 
   async function authenticate() {
     const token = await controller.auth.getAuthToken(true)
@@ -24,6 +58,22 @@
 
   function retryTabLock() {
     controller.retryTabLock()
+  }
+
+  function handlePlayPause() {
+    if (playbackState.isPlaying) {
+      controller.pause()
+    } else {
+      controller.play()
+    }
+  }
+
+  function handleSelectTrack(track: Track) {
+    if (selectedPlaylist) {
+      controller.playItem(track, { contextUri: selectedPlaylist.uri })
+    } else {
+      controller.playItem(track)
+    }
   }
 </script>
 
@@ -51,12 +101,50 @@
     </div>
   {:else}
     <MusicPlayer
-      state={playbackState}
-      {controller}
+      {playbackState}
+      {playlists}
+      isLoadingPlaylists={playlistsQuery.isPending}
+      playlistsError={playlistsQuery.isError
+        ? (playlistsQuery.error?.message ?? 'Unknown error')
+        : null}
+      hasMorePlaylists={playlistsQuery.hasNextPage}
+      isFetchingMorePlaylists={playlistsQuery.isFetchingNextPage}
+      onRetryPlaylists={() => playlistsQuery.refetch()}
+      onLoadMorePlaylists={() => playlistsQuery.fetchNextPage()}
+      {selectedPlaylist}
+      onSelectPlaylist={(playlist) => {
+        selectedPlaylist = playlist
+      }}
+      onPlayPlaylist={(playlist) => controller.playItem(playlist)}
+      {tracks}
+      isLoadingTracks={tracksQuery.isPending}
+      tracksError={tracksQuery.isError
+        ? (tracksQuery.error?.message ?? 'Unknown error')
+        : null}
+      hasMoreTracks={tracksQuery.hasNextPage}
+      isFetchingMoreTracks={tracksQuery.isFetchingNextPage}
+      onRetryTracks={() => tracksQuery.refetch()}
+      onLoadMoreTracks={() => tracksQuery.fetchNextPage()}
+      onSelectTrack={handleSelectTrack}
+      onPlayPause={handlePlayPause}
+      onPreviousTrack={() => controller.previous()}
+      onNextTrack={() => controller.next()}
+      onSeek={(positionMs) => controller.seek(positionMs)}
+      onVolumeChange={(volume) => controller.setVolume(volume)}
+      onToggleShuffle={(shuffle) => controller.toggleShuffle(shuffle)}
+      onSwitchRepeatMode={(mode) => controller.switchRepeatMode(mode)}
       deviceId={spotifyState.deviceId}
       devices={spotifyState.devices}
       isLoadingDevices={spotifyState.isLoadingDevices}
       transferringDeviceId={spotifyState.transferringDeviceId}
+      onActivateDevice={(targetDeviceId) =>
+        controller.activateDevice(targetDeviceId)}
+      onRefreshDevices={() => controller.refreshDevices()}
+      onDevicesOpenChange={(open) => {
+        if (open) {
+          controller.refreshDevices()
+        }
+      }}
     />
   {/if}
 </PopPanel>
