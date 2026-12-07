@@ -1,0 +1,233 @@
+import { flushSync, mount, unmount } from 'svelte'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { playlists } from '@/fixtures/musicplayer/playlists'
+import { tracks } from '@/fixtures/musicplayer/tracks'
+import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
+import { devices } from '@/fixtures/spotify/devices'
+import MusicPlayer from './MusicPlayer.svelte'
+
+describe('MusicPlayer (pure presentational component)', () => {
+  let target: HTMLDivElement
+
+  beforeEach(() => {
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver)
+
+    target = document.createElement('div')
+    document.body.appendChild(target)
+  })
+
+  afterEach(() => {
+    target.remove()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('renders playlists, prompt when no playlist is selected, and forwards playlist selection callbacks', () => {
+    const onSelectPlaylist = vi.fn()
+    const onPlayPlaylist = vi.fn()
+
+    const component = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: { ...defaultPlaybackState },
+        playlists,
+        tracks: [],
+        selectedPlaylist: null,
+        devices,
+        deviceId: devices[0].id,
+        onSelectPlaylist,
+        onPlayPlaylist,
+      },
+    })
+    flushSync()
+
+    expect(target.textContent).toContain('Select a playlist to view its tracks')
+    expect(target.textContent).toContain(playlists[0].title)
+
+    const playlistButton = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('button')
+    ).find((button) => button.textContent?.includes(playlists[0].title))
+    expect(playlistButton).toBeDefined()
+    playlistButton?.click()
+    flushSync()
+
+    expect(onSelectPlaylist).toHaveBeenCalledWith(playlists[0])
+
+    unmount(component)
+  })
+
+  it('renders tracks for selectedPlaylist and invokes onSelectTrack when clicked', () => {
+    const onSelectTrack = vi.fn()
+
+    const component = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: { ...defaultPlaybackState },
+        playlists,
+        selectedPlaylist: playlists[0],
+        tracks,
+        devices,
+        deviceId: devices[0].id,
+        onSelectTrack,
+      },
+    })
+    flushSync()
+
+    expect(target.textContent).toContain(tracks[0].title)
+    const trackRow = Array.from(
+      target.querySelectorAll<HTMLElement>('[role="button"], button')
+    ).find((el) => el.textContent?.includes(tracks[0].title))
+    expect(trackRow).toBeDefined()
+    trackRow?.click()
+    flushSync()
+
+    expect(onSelectTrack).toHaveBeenCalledWith(tracks[0])
+
+    unmount(component)
+  })
+
+  it('renders playlist and track error states and invokes retry callbacks', () => {
+    const onRetryPlaylists = vi.fn()
+    const onRetryTracks = vi.fn()
+
+    const component = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: { ...defaultPlaybackState },
+        playlists: [],
+        playlistsError: 'Failed to load playlists',
+        onRetryPlaylists,
+        selectedPlaylist: playlists[0],
+        tracks: [],
+        tracksError: 'Failed to load tracks',
+        onRetryTracks,
+        devices,
+      },
+    })
+    flushSync()
+
+    expect(target.textContent).toContain(
+      'Error loading playlists: Failed to load playlists'
+    )
+    expect(target.textContent).toContain(
+      'Error loading tracks: Failed to load tracks'
+    )
+
+    const retryButtons = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('button')
+    ).filter((btn) => btn.textContent?.trim() === 'Retry')
+    expect(retryButtons).toHaveLength(2)
+
+    retryButtons[0].click()
+    retryButtons[1].click()
+    flushSync()
+
+    expect(onRetryPlaylists).toHaveBeenCalledTimes(1)
+    expect(onRetryTracks).toHaveBeenCalledTimes(1)
+
+    unmount(component)
+  })
+
+  it('derives supportsVolume from active device and disables volume controls when unsupported or inactive', () => {
+    // devices[0] is active with supports_volume: false
+    const unsupportedComponent = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: { ...defaultPlaybackState, volume: 70 },
+        playlists,
+        tracks,
+        devices,
+      },
+    })
+    flushSync()
+
+    const disabledMuteBtn = target.querySelector<HTMLButtonElement>(
+      'button[aria-label="Mute"]'
+    )
+    expect(disabledMuteBtn?.disabled).toBe(true)
+    unmount(unsupportedComponent)
+
+    // Active device with supports_volume: true enables volume controls
+    const devicesWithVolumeActive = devices.map((device, index) => ({
+      ...device,
+      is_active: index === 1,
+    }))
+    const supportedComponent = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: { ...defaultPlaybackState, volume: 70 },
+        playlists,
+        tracks,
+        devices: devicesWithVolumeActive,
+      },
+    })
+    flushSync()
+
+    const enabledMuteBtn = target.querySelector<HTMLButtonElement>(
+      'button[aria-label="Mute"]'
+    )
+    expect(enabledMuteBtn?.disabled).toBe(false)
+    unmount(supportedComponent)
+  })
+
+  it('forwards playback control callbacks when active', () => {
+    const onPlayPause = vi.fn()
+    const onNextTrack = vi.fn()
+    const onPreviousTrack = vi.fn()
+    const onToggleShuffle = vi.fn()
+    const onSwitchRepeatMode = vi.fn()
+
+    const component = mount(MusicPlayer, {
+      target,
+      props: {
+        playbackState: {
+          ...defaultPlaybackState,
+          isPlaying: false,
+          shuffle: false,
+          repeatMode: 0,
+        },
+        playlists,
+        tracks,
+        devices,
+        onPlayPause,
+        onNextTrack,
+        onPreviousTrack,
+        onToggleShuffle,
+        onSwitchRepeatMode,
+      },
+    })
+    flushSync()
+
+    target
+      .querySelector<HTMLButtonElement>('button[aria-label="Play"]')
+      ?.click()
+    target
+      .querySelector<HTMLButtonElement>('button[aria-label="Next track"]')
+      ?.click()
+    target
+      .querySelector<HTMLButtonElement>('button[aria-label="Previous track"]')
+      ?.click()
+    target
+      .querySelector<HTMLButtonElement>('button[aria-label="Enable shuffle"]')
+      ?.click()
+    target
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Toggle repeat mode"]'
+      )
+      ?.click()
+    flushSync()
+
+    expect(onPlayPause).toHaveBeenCalledTimes(1)
+    expect(onNextTrack).toHaveBeenCalledTimes(1)
+    expect(onPreviousTrack).toHaveBeenCalledTimes(1)
+    expect(onToggleShuffle).toHaveBeenCalledWith(true)
+    expect(onSwitchRepeatMode).toHaveBeenCalledWith(1)
+
+    unmount(component)
+  })
+})
