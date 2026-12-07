@@ -1,11 +1,22 @@
 import { describe, it, expect } from 'vitest'
-import { convertApiPlaybackState, convertPlayerState } from './spotify'
+import {
+  convertApiPlaybackState,
+  convertPlayerState,
+  convertSpotifyPlaylist,
+  convertSpotifyTrackToMPTrack,
+} from './spotify'
 import {
   apiPlaybackStateEpisodeFixture,
   apiPlaybackStateIdleFixture,
   apiPlaybackStateTrackFixture,
+  apiTrackFixture,
   sdkPlaybackStateFixture,
 } from '@/fixtures/spotify/api-playback'
+import {
+  playlistWithCoverFixture,
+  playlistWithEmptyImagesFixture,
+  playlistWithNullImagesFixture,
+} from '@/fixtures/spotify/playlists'
 
 describe('convertApiPlaybackState', () => {
   it('converts a valid track playback state', () => {
@@ -100,5 +111,51 @@ describe('convertPlayerState', () => {
     const result = convertPlayerState(adState)
     expect(result.currentItem).toBeUndefined()
     expect(result.isPlaying).toBe(true)
+  })
+})
+
+describe('convertSpotifyPlaylist', () => {
+  it('converts a playlist with cover art', () => {
+    const result = convertSpotifyPlaylist(playlistWithCoverFixture)
+
+    expect(result).toEqual({
+      id: 'playlist-cover',
+      uri: 'spotify:playlist:playlist-cover',
+      title: 'Cover Art Playlist',
+      description: 'Playlist with valid cover image',
+      coverArtUrl: 'https://example.com/playlist-cover.jpg',
+      trackCount: 114,
+      type: 'playlist',
+    })
+  })
+
+  it('returns undefined coverArtUrl when images is null', () => {
+    const result = convertSpotifyPlaylist(playlistWithNullImagesFixture)
+
+    expect(result.coverArtUrl).toBeUndefined()
+    expect(result.trackCount).toBe(0)
+  })
+
+  it('returns undefined coverArtUrl when images is empty', () => {
+    const result = convertSpotifyPlaylist(playlistWithEmptyImagesFixture)
+
+    expect(result.coverArtUrl).toBeUndefined()
+  })
+})
+
+describe('convertSpotifyTrackToMPTrack', () => {
+  it('returns undefined coverArtUrl and fallback artist when album images and artists are empty', () => {
+    const result = convertSpotifyTrackToMPTrack({
+      ...apiTrackFixture,
+      artists: [],
+      album: {
+        ...apiTrackFixture.album,
+        images: [],
+      },
+    })
+
+    expect(result.coverArtUrl).toBeUndefined()
+    expect(result.album.coverArtUrl).toBeUndefined()
+    expect(result.artist.name).toBe('Unknown Artist')
   })
 })

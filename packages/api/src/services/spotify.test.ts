@@ -9,7 +9,15 @@ import {
 } from 'vitest'
 import type { AuthClient } from '@melledijkstra/auth'
 import { SpotifyApiClient } from './spotify'
-import { SPOTIFY_PLAYBACK_STATE_FIXTURE } from '../fixtures/spotify'
+import {
+  SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE,
+  SPOTIFY_PLAYBACK_STATE_FIXTURE,
+  SPOTIFY_PLAYLIST_FIXTURE,
+  SPOTIFY_PLAYLIST_ITEMS_PAGE_FIXTURE,
+  SPOTIFY_PLAYLISTS_PAGE_1_FIXTURE,
+  SPOTIFY_PLAYLISTS_PAGE_2_FIXTURE,
+  SPOTIFY_TRACK_FIXTURE,
+} from '../fixtures/spotify'
 import { createMockResponse } from '../test-utils'
 
 describe('SpotifyApiClient', () => {
@@ -162,6 +170,131 @@ describe('SpotifyApiClient', () => {
 
       const result = await client.transferPlaybackDevice('device-1')
       expect(result).toBe(false)
+    })
+  })
+
+  describe('paginated playlists and tracks', () => {
+    it('fetches paginated userPlaylists with limit/offset and returns page metadata', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        createMockResponse({ data: SPOTIFY_PLAYLISTS_PAGE_1_FIXTURE })
+      )
+
+      const page1 = await client.userPlaylists({ limit: 20, offset: 0 })
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/playlists?limit=20&offset=0',
+        expect.any(Object)
+      )
+      expect(page1).toEqual({
+        items: [SPOTIFY_PLAYLIST_FIXTURE],
+        total: 25,
+        limit: 20,
+        offset: 0,
+        next: SPOTIFY_PLAYLISTS_PAGE_1_FIXTURE.next,
+        hasMore: true,
+      })
+
+      fetchSpy.mockResolvedValueOnce(
+        createMockResponse({ data: SPOTIFY_PLAYLISTS_PAGE_2_FIXTURE })
+      )
+
+      const page2 = await client.userPlaylists({ limit: 20, offset: 20 })
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/playlists?limit=20&offset=20',
+        expect.any(Object)
+      )
+      expect(page2).toEqual({
+        items: [SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE],
+        total: 25,
+        limit: 20,
+        offset: 20,
+        next: null,
+        hasMore: false,
+      })
+    })
+
+    it('fetches paginated getPlaylistItems and filters out null, local, and non-track items', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        createMockResponse({ data: SPOTIFY_PLAYLIST_ITEMS_PAGE_FIXTURE })
+      )
+
+      const page = await client.getPlaylistItems('playlist-1', {
+        limit: 100,
+        offset: 0,
+      })
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/playlists/playlist-1/tracks?limit=100&offset=0',
+        expect.any(Object)
+      )
+      expect(page).toEqual({
+        items: [SPOTIFY_TRACK_FIXTURE],
+        total: 150,
+        limit: 100,
+        offset: 0,
+        next: SPOTIFY_PLAYLIST_ITEMS_PAGE_FIXTURE.next,
+        hasMore: true,
+      })
+    })
+  })
+
+  describe('play() payloads', () => {
+    it('sends context_uri and offset when playing a track inside a playlist context', async () => {
+      fetchSpy.mockResolvedValueOnce(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      await client.play({
+        context_uri: 'spotify:playlist:playlist-1',
+        offset: { uri: 'spotify:track:track-1' },
+      })
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/player/play',
+        expect.objectContaining({
+          method: 'PUT',
+          headers: expect.objectContaining({
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({
+            context_uri: 'spotify:playlist:playlist-1',
+            offset: { uri: 'spotify:track:track-1' },
+          }),
+        })
+      )
+    })
+
+    it('supports legacy string URI for tracks and playlists', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      await client.play('spotify:track:track-1')
+      expect(fetchSpy).toHaveBeenLastCalledWith(
+        'https://api.spotify.com/v1/me/player/play',
+        expect.objectContaining({
+          body: JSON.stringify({ uris: ['spotify:track:track-1'] }),
+        })
+      )
+
+      await client.play('spotify:playlist:playlist-1')
+      expect(fetchSpy).toHaveBeenLastCalledWith(
+        'https://api.spotify.com/v1/me/player/play',
+        expect.objectContaining({
+          body: JSON.stringify({ context_uri: 'spotify:playlist:playlist-1' }),
+        })
+      )
     })
   })
 })

@@ -9,9 +9,14 @@ import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
 import {
   apiDeviceFixture,
   apiPlaybackStateTrackFixture,
+  apiTrackFixture,
   localSdkDeviceFixture,
   sdkPlaybackStateFixture,
 } from '@/fixtures/spotify/api-playback'
+import {
+  playlistWithCoverFixture,
+  playlistWithNullImagesFixture,
+} from '@/fixtures/spotify/playlists'
 import { defaultTrack } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import {
@@ -269,6 +274,94 @@ describe('SpotifyController', () => {
 
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
       expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('context playback and pagination', () => {
+    it('playItem() sends context_uri and offset when playing a track within a playlist context', async () => {
+      const { controller, apiClient } = createTestSubject({
+        isPlaying: false,
+        position_ms: 0,
+      })
+      await controller.initialize()
+
+      const track: Track = { ...defaultTrack }
+      await controller.playItem(track, {
+        contextUri: 'spotify:playlist:playlist-1',
+      })
+
+      expect(apiClient.play).toHaveBeenCalledWith({
+        context_uri: 'spotify:playlist:playlist-1',
+        offset: { uri: track.uri },
+      })
+    })
+
+    it('forwards pagination parameters and transforms playlists in getPlaylists()', async () => {
+      const { controller, apiClient } = createTestSubject()
+      apiClient.userPlaylists.mockResolvedValueOnce({
+        items: [playlistWithCoverFixture, playlistWithNullImagesFixture],
+        total: 30,
+        limit: 20,
+        offset: 0,
+        next: 'https://api.spotify.com/v1/me/playlists?offset=20&limit=20',
+        hasMore: true,
+      })
+
+      const result = await controller.getPlaylists({ limit: 20, offset: 0 })
+
+      expect(apiClient.userPlaylists).toHaveBeenCalledWith({
+        limit: 20,
+        offset: 0,
+      })
+      expect(result.total).toBe(30)
+      expect(result.hasMore).toBe(true)
+      expect(result.items).toHaveLength(2)
+      expect(result.items[0].coverArtUrl).toBe(
+        'https://example.com/playlist-cover.jpg'
+      )
+      expect(result.items[1].coverArtUrl).toBeUndefined()
+    })
+
+    it('propagates API errors from getPlaylists() instead of swallowing them', async () => {
+      const { controller, apiClient } = createTestSubject()
+      apiClient.userPlaylists.mockRejectedValueOnce(
+        new Error('Spotify API error (401): The access token expired')
+      )
+
+      await expect(controller.getPlaylists()).rejects.toThrow(
+        'Spotify API error (401): The access token expired'
+      )
+    })
+
+    it('forwards pagination parameters and transforms tracks in getPlaylistItems()', async () => {
+      const { controller, apiClient } = createTestSubject()
+      apiClient.getPlaylistItems.mockResolvedValueOnce({
+        items: [apiTrackFixture],
+        total: 120,
+        limit: 100,
+        offset: 0,
+        next: 'https://api.spotify.com/v1/playlists/playlist-1/tracks?offset=100&limit=100',
+        hasMore: true,
+      })
+
+      const result = await controller.getPlaylistItems(
+        {
+          id: 'playlist-1',
+          uri: 'spotify:playlist:playlist-1',
+          title: 'Test Playlist',
+          type: 'playlist',
+        },
+        { limit: 100, offset: 0 }
+      )
+
+      expect(apiClient.getPlaylistItems).toHaveBeenCalledWith('playlist-1', {
+        limit: 100,
+        offset: 0,
+      })
+      expect(result.total).toBe(120)
+      expect(result.hasMore).toBe(true)
+      expect(result.items).toHaveLength(1)
+      expect(result.items[0].uri).toBe(apiTrackFixture.uri)
     })
   })
 })
