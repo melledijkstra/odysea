@@ -34,7 +34,7 @@ export type Playlist = {
   }
   href: string
   id: string
-  images: Array<Image>
+  images: Array<Image> | null
   name: string
   owner: User
   primary_color: string | null
@@ -147,4 +147,30 @@ export type PlaybackState = {
     toggling_repeat_track: boolean
     transferring_playback: boolean
   }
+}
+
+export type SpotifyPaginationOptions = {
+  limit?: number
+  offset?: number
+}
+
+export type SpotifyPaginatedResponse<T> = {
+  items: T[]
+  total: number
+  limit: number
+  offset: number
+  next: string | null
+  hasMore: boolean
+}
+
+export type PlaylistTrackItem = {
+  track: Track | Episode | null
+  is_local?: boolean
+}
+
+export type SpotifyPlayOptions = {
+  context_uri?: string
+  uris?: string[]
+  offset?: { position: number } | { uri: string }
+  position_ms?: number
 }

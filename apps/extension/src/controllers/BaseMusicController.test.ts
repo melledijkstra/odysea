@@ -2,15 +2,34 @@ import { describe, it, expect } from 'vitest'
 import { BaseMusicController } from './BaseMusicController'
 import { defaultTrack } from '@/fixtures/musicplayer/tracks'
 import { playbackState } from '@/fixtures/musicplayer/state'
-import type { PlaybackState, Playlist, Track } from 'MusicPlayer'
+import type {
+  PaginatedResult,
+  PlaybackState,
+  Playlist,
+  Track,
+} from 'MusicPlayer'
 
 class TestMusicController extends BaseMusicController {
   playItem(): void {}
-  async getPlaylistItems(): Promise<Track[]> {
-    return []
+  async getPlaylistItems(): Promise<PaginatedResult<Track>> {
+    return {
+      items: [],
+      total: 0,
+      limit: 100,
+      offset: 0,
+      next: null,
+      hasMore: false,
+    }
   }
-  async getPlaylists(): Promise<Playlist[]> {
-    return []
+  async getPlaylists(): Promise<PaginatedResult<Playlist>> {
+    return {
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+      next: null,
+      hasMore: false,
+    }
   }
   next(): void {}
   previous(): void {}

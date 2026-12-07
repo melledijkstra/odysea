@@ -87,6 +87,7 @@ export class AuthState {
             SPOTIFY_SCOPES.USER_READ_PLAYBACK_STATE,
             SPOTIFY_SCOPES.USER_MODIFY_PLAYBACK_STATE,
             SPOTIFY_SCOPES.PLAYLIST_READ_PRIVATE,
+            SPOTIFY_SCOPES.PLAYLIST_READ_COLLABORATIVE,
           ],
         },
         extensionAuth()

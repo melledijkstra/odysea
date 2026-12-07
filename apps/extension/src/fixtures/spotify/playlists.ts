@@ -40,15 +40,59 @@ const generatePlaylist = (overrides: Partial<Playlist> = {}): Playlist => ({
 
 export const playlists: Playlist[] = [
   generatePlaylist({
+    id: 'playlist-1',
+    uri: 'spotify:playlist:playlist-1',
     name: '#1 Test Playlist',
   }),
   generatePlaylist({
+    id: 'playlist-2',
+    uri: 'spotify:playlist:playlist-2',
     name: '#2 Test Playlist',
   }),
   generatePlaylist({
+    id: 'playlist-3',
+    uri: 'spotify:playlist:playlist-3',
     name: '#3 Test Playlist',
   }),
   generatePlaylist({
+    id: 'playlist-4',
+    uri: 'spotify:playlist:playlist-4',
     name: '#4 Test Playlist',
   }),
 ]
+
+export const playlistWithCoverFixture: Playlist = generatePlaylist({
+  id: 'playlist-cover',
+  uri: 'spotify:playlist:playlist-cover',
+  name: 'Cover Art Playlist',
+  description: 'Playlist with valid cover image',
+  images: [
+    {
+      height: 640,
+      width: 640,
+      url: 'https://example.com/playlist-cover.jpg',
+    },
+  ],
+})
+
+export const playlistWithNullImagesFixture: Playlist = generatePlaylist({
+  id: 'playlist-null-images',
+  uri: 'spotify:playlist:playlist-null-images',
+  name: 'Empty Playlist Null Images',
+  images: null,
+  tracks: {
+    href: 'https://api.spotify.com/v1/playlists/playlist-null-images/tracks',
+    total: 0,
+  },
+})
+
+export const playlistWithEmptyImagesFixture: Playlist = generatePlaylist({
+  id: 'playlist-empty-images',
+  uri: 'spotify:playlist:playlist-empty-images',
+  name: 'Empty Playlist No Images',
+  images: [],
+  tracks: {
+    href: 'https://api.spotify.com/v1/playlists/playlist-empty-images/tracks',
+    total: 0,
+  },
+})

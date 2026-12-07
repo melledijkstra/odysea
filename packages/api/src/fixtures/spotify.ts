@@ -1,4 +1,11 @@
-import type { Device, PlaybackState, Track } from '../definitions/spotify'
+import type {
+  Device,
+  Episode,
+  PlaybackState,
+  Playlist,
+  PlaylistTrackItem,
+  Track,
+} from '../definitions/spotify'
 
 export const SPOTIFY_DEVICE_FIXTURE: Device = {
   id: 'device-1',
@@ -67,6 +74,104 @@ export const SPOTIFY_TRACK_FIXTURE: Track = {
   uri: 'spotify:track:track-1',
   is_local: false,
   type: 'track',
+}
+
+export const SPOTIFY_LOCAL_TRACK_FIXTURE: Track = {
+  ...SPOTIFY_TRACK_FIXTURE,
+  id: 'local-track-1',
+  name: 'Local File Track',
+  uri: 'spotify:local:Example+Artist:Example+Album:Local+File+Track:180',
+  is_local: true,
+}
+
+export const SPOTIFY_EPISODE_FIXTURE: Episode = {
+  id: 'episode-1',
+  uri: 'spotify:episode:episode-1',
+  name: 'Example Podcast Episode',
+  duration_ms: 900000,
+  type: 'episode',
+}
+
+export const SPOTIFY_PLAYLIST_FIXTURE: Playlist = {
+  collaborative: false,
+  description: 'A sample playlist for testing',
+  external_urls: { spotify: 'https://open.spotify.com/playlist/playlist-1' },
+  href: 'https://api.spotify.com/v1/playlists/playlist-1',
+  id: 'playlist-1',
+  images: [
+    {
+      url: 'https://example.com/playlist-1.jpg',
+      height: 640,
+      width: 640,
+    },
+  ],
+  name: 'Sample Playlist',
+  owner: {
+    display_name: 'Test User',
+    external_urls: { spotify: 'https://open.spotify.com/user/test-user' },
+    href: 'https://api.spotify.com/v1/users/test-user',
+    id: 'test-user',
+    uri: 'spotify:user:test-user',
+    type: 'user',
+  },
+  primary_color: null,
+  public: false,
+  snapshot_id: 'snapshot-1',
+  tracks: {
+    href: 'https://api.spotify.com/v1/playlists/playlist-1/tracks',
+    total: 42,
+  },
+  uri: 'spotify:playlist:playlist-1',
+  type: 'playlist',
+}
+
+export const SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE: Playlist = {
+  ...SPOTIFY_PLAYLIST_FIXTURE,
+  id: 'playlist-2',
+  name: 'Collaborative Playlist',
+  collaborative: true,
+  images: null,
+  tracks: {
+    href: 'https://api.spotify.com/v1/playlists/playlist-2/tracks',
+    total: 0,
+  },
+  uri: 'spotify:playlist:playlist-2',
+}
+
+export const SPOTIFY_PLAYLISTS_PAGE_1_FIXTURE = {
+  items: [SPOTIFY_PLAYLIST_FIXTURE],
+  total: 25,
+  limit: 20,
+  offset: 0,
+  next: 'https://api.spotify.com/v1/me/playlists?offset=20&limit=20',
+}
+
+export const SPOTIFY_PLAYLISTS_PAGE_2_FIXTURE = {
+  items: [SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE],
+  total: 25,
+  limit: 20,
+  offset: 20,
+  next: null,
+}
+
+export const SPOTIFY_PLAYLIST_ITEMS_PAGE_FIXTURE: {
+  items: Array<PlaylistTrackItem | null>
+  total: number
+  limit: number
+  offset: number
+  next: string | null
+} = {
+  items: [
+    { track: SPOTIFY_TRACK_FIXTURE, is_local: false },
+    { track: null, is_local: false },
+    { track: SPOTIFY_LOCAL_TRACK_FIXTURE, is_local: true },
+    { track: SPOTIFY_EPISODE_FIXTURE, is_local: false },
+    null,
+  ],
+  total: 150,
+  limit: 100,
+  offset: 0,
+  next: 'https://api.spotify.com/v1/playlists/playlist-1/tracks?offset=100&limit=100',
 }
 
 export const SPOTIFY_PLAYBACK_STATE_FIXTURE: PlaybackState = {
