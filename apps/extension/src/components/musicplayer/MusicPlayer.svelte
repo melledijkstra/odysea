@@ -23,11 +23,15 @@
     controller,
     devices,
     deviceId,
+    isLoadingDevices = false,
+    transferringDeviceId = null,
   }: {
     state: PlaybackState
     controller: MusicPlayerInterface
     devices: Device[]
     deviceId?: string
+    isLoadingDevices?: boolean
+    transferringDeviceId?: string | null
   } = $props()
 
   let selectedPlaylist = $state<Playlist | null>(null)
@@ -183,7 +187,15 @@
     class="col-span-2"
     playerDeviceId={deviceId}
     {devices}
-    onActivate={(deviceId) => controller.activateDevice?.(deviceId)}
+    isLoading={isLoadingDevices}
+    {transferringDeviceId}
+    onActivate={(targetDeviceId) => controller.activateDevice?.(targetDeviceId)}
+    onRefresh={() => controller.refreshDevices?.()}
+    onOpenChange={(open) => {
+      if (open) {
+        controller.refreshDevices?.()
+      }
+    }}
   />
 </div>
 

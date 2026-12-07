@@ -78,6 +78,7 @@ declare module 'MusicPlayer' {
     setVolume(volume: number): Promise<void> | void
     getPlaybackState(): Promise<PlaybackState>
     activateDevice?(deviceId: string): Promise<void> | void
+    refreshDevices?(): Promise<void> | void
     switchRepeatMode?(repeatMode: number | string): Promise<void> | void
     toggleShuffle?(enabled?: boolean): Promise<void> | void
   }

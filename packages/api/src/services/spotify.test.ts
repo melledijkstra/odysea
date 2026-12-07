@@ -297,4 +297,95 @@ describe('SpotifyApiClient', () => {
       )
     })
   })
+
+  describe('transferPlaybackDevice', () => {
+    it('sends play: true when requested', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      const result = await client.transferPlaybackDevice('device-2', true)
+      expect(result).toBe(true)
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/player',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            device_ids: ['device-2'],
+            play: true,
+          }),
+        })
+      )
+    })
+
+    it('defaults play to false when omitted', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      const result = await client.transferPlaybackDevice('device-2')
+      expect(result).toBe(true)
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/player',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            device_ids: ['device-2'],
+            play: false,
+          }),
+        })
+      )
+    })
+  })
+
+  describe('play with deviceId', () => {
+    it('attaches device_id query param when resuming on a target device', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      await client.play(undefined, 'sdk-device-1')
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/player/play?device_id=sdk-device-1',
+        expect.objectContaining({
+          method: 'PUT',
+        })
+      )
+    })
+
+    it('attaches device_id query param alongside track URI body', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          ok: true,
+          status: 204,
+          statusText: 'No Content',
+          headers: new Headers(),
+        })
+      )
+
+      await client.play('spotify:track:track-1', 'sdk-device-1')
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/me/player/play?device_id=sdk-device-1',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ uris: ['spotify:track:track-1'] }),
+        })
+      )
+    })
+  })
 })
