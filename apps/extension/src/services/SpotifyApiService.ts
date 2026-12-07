@@ -52,7 +52,11 @@ export class SpotifyApiService {
     target?: string | SpotifyPlayOptions,
     deviceId?: string
   ): Promise<void> {
-    await this.api.play(target, deviceId)
+    if (deviceId !== undefined) {
+      await this.api.play(target, deviceId)
+    } else {
+      await this.api.play(target)
+    }
   }
 
   async pause(): Promise<void> {

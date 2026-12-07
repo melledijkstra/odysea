@@ -2,137 +2,123 @@
   import Devices from './Devices.svelte'
   import Playback from './Playback.svelte'
   import Playlists from './Playlists.svelte'
-  import type {
-    MusicPlayerInterface,
-    Playlist,
-    PlaybackState,
-    Track,
-  } from 'MusicPlayer'
+  import type { Playlist, PlaybackState, Track } from 'MusicPlayer'
   import type { Device } from '@melledijkstra/api'
   import ListSkeleton from './ListSkeleton.svelte'
   import { ScrollArea } from '@melledijkstra/ui/svelte'
   import TrackList from './TrackList.svelte'
-  import { minutes } from '@melledijkstra/toolbox'
-  import { createInfiniteQuery } from '@tanstack/svelte-query'
 
-  const PLAYLISTS_PAGE_SIZE = 20
-  const TRACKS_PAGE_SIZE = 100
-
-  const {
-    state: MPState,
-    controller,
-    devices,
-    deviceId,
-    isLoadingDevices = false,
-    transferringDeviceId = null,
-  }: {
-    state: PlaybackState
-    controller: MusicPlayerInterface
+  export type MusicPlayerProps = {
+    playbackState: PlaybackState
+    playlists: Playlist[]
+    isLoadingPlaylists?: boolean
+    playlistsError?: string | null
+    hasMorePlaylists?: boolean
+    isFetchingMorePlaylists?: boolean
+    onRetryPlaylists?: () => void
+    onLoadMorePlaylists?: () => void
+    selectedPlaylist?: Playlist | null
+    onSelectPlaylist?: (playlist: Playlist) => void
+    onPlayPlaylist?: (playlist: Playlist) => void
+    tracks: Track[]
+    isLoadingTracks?: boolean
+    tracksError?: string | null
+    hasMoreTracks?: boolean
+    isFetchingMoreTracks?: boolean
+    onRetryTracks?: () => void
+    onLoadMoreTracks?: () => void
+    onSelectTrack?: (track: Track) => void
+    onPlayPause?: () => void
+    onPreviousTrack?: () => void
+    onNextTrack?: () => void
+    onSeek?: (positionMs: number) => void
+    onVolumeChange?: (volume: number) => void
+    onToggleShuffle?: (shuffle: boolean) => void
+    onSwitchRepeatMode?: (mode: number) => void
     devices: Device[]
     deviceId?: string
     isLoadingDevices?: boolean
     transferringDeviceId?: string | null
-  } = $props()
+    onActivateDevice?: (deviceId: string) => void
+    onRefreshDevices?: () => void
+    onDevicesOpenChange?: (open: boolean) => void
+  }
 
-  let selectedPlaylist = $state<Playlist | null>(null)
+  const {
+    playbackState,
+    playlists,
+    isLoadingPlaylists = false,
+    playlistsError = null,
+    hasMorePlaylists = false,
+    isFetchingMorePlaylists = false,
+    onRetryPlaylists,
+    onLoadMorePlaylists,
+    selectedPlaylist = null,
+    onSelectPlaylist,
+    onPlayPlaylist,
+    tracks,
+    isLoadingTracks = false,
+    tracksError = null,
+    hasMoreTracks = false,
+    isFetchingMoreTracks = false,
+    onRetryTracks,
+    onLoadMoreTracks,
+    onSelectTrack,
+    onPlayPause,
+    onPreviousTrack,
+    onNextTrack,
+    onSeek,
+    onVolumeChange,
+    onToggleShuffle,
+    onSwitchRepeatMode,
+    devices,
+    deviceId,
+    isLoadingDevices = false,
+    transferringDeviceId = null,
+    onActivateDevice,
+    onRefreshDevices,
+    onDevicesOpenChange,
+  }: MusicPlayerProps = $props()
 
-  const playlistsQuery = createInfiniteQuery(() => ({
-    queryKey: ['musicplayer', 'playlists'],
-    queryFn: ({ pageParam }) =>
-      controller.getPlaylists({
-        limit: PLAYLISTS_PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) =>
-      lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined,
-    staleTime: minutes(5),
-  }))
-
-  const tracksQuery = createInfiniteQuery(() => ({
-    queryKey: ['musicplayer', 'tracks', selectedPlaylist?.id],
-    queryFn: async ({ pageParam }) => {
-      if (!selectedPlaylist) {
-        return {
-          items: [],
-          total: 0,
-          limit: TRACKS_PAGE_SIZE,
-          offset: 0,
-          next: null,
-          hasMore: false,
-        }
-      }
-      return controller.getPlaylistItems(selectedPlaylist, {
-        limit: TRACKS_PAGE_SIZE,
-        offset: pageParam,
-      })
-    },
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) =>
-      lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined,
-    enabled: !!selectedPlaylist,
-    staleTime: minutes(5),
-  }))
-
-  const playlists = $derived(
-    playlistsQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const activeDevice = $derived(devices.find((device) => device.is_active))
+  const hasActiveDevice = $derived(Boolean(activeDevice || deviceId))
+  const supportsVolume = $derived(
+    activeDevice ? (activeDevice.supports_volume ?? true) : false
   )
-  const tracks = $derived(
-    tracksQuery.data?.pages.flatMap((page) => page.items) ?? []
-  )
-
-  function playPause() {
-    // Use play or pause based on current playback state
-    if (MPState.isPlaying) {
-      controller.pause()
-    } else {
-      controller.play()
-    }
-  }
-
-  function selectPlaylist(playlist: Playlist) {
-    selectedPlaylist = playlist
-  }
-
-  function handleTrackSelected(track: Track) {
-    if (selectedPlaylist) {
-      controller.playItem(track, { contextUri: selectedPlaylist.uri })
-    } else {
-      controller.playItem(track)
-    }
-  }
 </script>
 
 <div
   class="grid grid-cols-2 grid-rows-3 music-player w-full h-full overflow-hidden"
 >
   <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
-    {#if playlistsQuery.isPending}
+    {#if isLoadingPlaylists}
       <ListSkeleton amount={20} />
-    {:else if playlistsQuery.isError}
+    {:else if playlistsError}
       <div
         class="flex flex-col items-center justify-center gap-2 p-4 text-center"
       >
         <p class="text-sm text-red-400">
-          Error loading playlists: {playlistsQuery.error?.message}
+          Error loading playlists: {playlistsError}
         </p>
-        <button
-          type="button"
-          class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 rounded-sm cursor-pointer transition"
-          onclick={() => playlistsQuery.refetch()}
-        >
-          Retry
-        </button>
+        {#if onRetryPlaylists}
+          <button
+            type="button"
+            class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 rounded-sm cursor-pointer transition"
+            onclick={() => onRetryPlaylists()}
+          >
+            Retry
+          </button>
+        {/if}
       </div>
-    {:else if playlistsQuery.data}
+    {:else}
       <Playlists
         {playlists}
         selectedPlaylistId={selectedPlaylist?.id}
-        hasMore={playlistsQuery.hasNextPage}
-        isFetchingMore={playlistsQuery.isFetchingNextPage}
-        onLoadMore={() => playlistsQuery.fetchNextPage()}
-        onPlaylistPlay={(playlist) => controller.playItem(playlist)}
-        onPlaylistSelected={(playlist) => selectPlaylist(playlist)}
+        hasMore={hasMorePlaylists}
+        isFetchingMore={isFetchingMorePlaylists}
+        onLoadMore={onLoadMorePlaylists}
+        onPlaylistPlay={(playlist) => onPlayPlaylist?.(playlist)}
+        onPlaylistSelected={(playlist) => onSelectPlaylist?.(playlist)}
       />
     {/if}
   </ScrollArea>
@@ -143,45 +129,49 @@
       >
         <p class="text-sm">Select a playlist to view its tracks</p>
       </div>
-    {:else if tracksQuery.isPending}
+    {:else if isLoadingTracks}
       <ListSkeleton amount={20} />
-    {:else if tracksQuery.isError}
+    {:else if tracksError}
       <div
         class="flex flex-col items-center justify-center gap-2 p-4 text-center"
       >
         <p class="text-sm text-red-400">
-          Error loading tracks: {tracksQuery.error?.message}
+          Error loading tracks: {tracksError}
         </p>
-        <button
-          type="button"
-          class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 rounded-sm cursor-pointer transition"
-          onclick={() => tracksQuery.refetch()}
-        >
-          Retry
-        </button>
+        {#if onRetryTracks}
+          <button
+            type="button"
+            class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 rounded-sm cursor-pointer transition"
+            onclick={() => onRetryTracks()}
+          >
+            Retry
+          </button>
+        {/if}
       </div>
-    {:else if tracksQuery.data}
+    {:else}
       <TrackList
         {tracks}
-        currentTrackUri={MPState.currentItem?.uri}
-        isPlaying={MPState.isPlaying}
-        hasMore={tracksQuery.hasNextPage}
-        isFetchingMore={tracksQuery.isFetchingNextPage}
-        onLoadMore={() => tracksQuery.fetchNextPage()}
-        onTrackSelected={handleTrackSelected}
+        currentTrackUri={playbackState.currentItem?.uri}
+        isPlaying={playbackState.isPlaying}
+        hasMore={hasMoreTracks}
+        isFetchingMore={isFetchingMoreTracks}
+        onLoadMore={onLoadMoreTracks}
+        onTrackSelected={(track) => onSelectTrack?.(track)}
       />
     {/if}
   </ScrollArea>
   <Playback
     class="col-span-2"
-    playbackState={MPState}
-    onPreviousTrack={() => controller.previous()}
-    onPlayPause={playPause}
-    onNextTrack={() => controller.next()}
-    onSeek={(pos) => controller.seek(pos)}
-    onVolumeChange={(volume) => controller.setVolume(volume)}
-    onToggleShuffle={(shuffle) => controller.toggleShuffle?.(shuffle)}
-    onSwitchRepeatMode={(mode) => controller.switchRepeatMode?.(mode)}
+    {playbackState}
+    {hasActiveDevice}
+    {supportsVolume}
+    {onPreviousTrack}
+    {onPlayPause}
+    {onNextTrack}
+    {onSeek}
+    {onVolumeChange}
+    {onToggleShuffle}
+    {onSwitchRepeatMode}
   />
   <Devices
     class="col-span-2"
@@ -189,13 +179,9 @@
     {devices}
     isLoading={isLoadingDevices}
     {transferringDeviceId}
-    onActivate={(targetDeviceId) => controller.activateDevice?.(targetDeviceId)}
-    onRefresh={() => controller.refreshDevices?.()}
-    onOpenChange={(open) => {
-      if (open) {
-        controller.refreshDevices?.()
-      }
-    }}
+    onActivate={(targetDeviceId) => onActivateDevice?.(targetDeviceId)}
+    onRefresh={onRefreshDevices}
+    onOpenChange={onDevicesOpenChange}
   />
 </div>
 
