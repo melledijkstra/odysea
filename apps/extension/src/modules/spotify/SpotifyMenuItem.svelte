@@ -21,10 +21,13 @@
     const handleVisibilityChange = () => {
       if (
         document.visibilityState === 'visible' &&
-        spotifyState.isPanelOpen &&
         authState.providers.spotify.isAuthenticated
       ) {
-        controller.syncState()
+        if (spotifyState.tabLockStatus === 'held-by-other') {
+          controller.retryTabLock()
+        } else if (spotifyState.isPanelOpen) {
+          controller.syncState()
+        }
       }
     }
 
