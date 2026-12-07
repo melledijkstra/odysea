@@ -91,7 +91,7 @@ export class SpotifyApiClient extends TokenBaseClient {
     return []
   }
 
-  async transferPlaybackDevice(deviceId: string) {
+  async transferPlaybackDevice(deviceId: string, play: boolean = false) {
     try {
       await this.request(`/me/player`, {
         method: 'PUT',
@@ -100,7 +100,7 @@ export class SpotifyApiClient extends TokenBaseClient {
         },
         body: JSON.stringify({
           device_ids: [deviceId],
-          play: false,
+          play,
         }),
       })
       return true
@@ -162,7 +162,7 @@ export class SpotifyApiClient extends TokenBaseClient {
     })
   }
 
-  async play(context_uri?: string) {
+  async play(context_uri?: string, deviceId?: string) {
     const options: RequestInit = {
       method: 'PUT',
     }
@@ -182,7 +182,11 @@ export class SpotifyApiClient extends TokenBaseClient {
       options.body = JSON.stringify(body)
     }
 
-    await this.request('/me/player/play', options)
+    const queryParams = deviceId
+      ? new URLSearchParams({ device_id: deviceId })
+      : undefined
+
+    await this.request('/me/player/play', options, queryParams)
   }
 
   async pause() {
