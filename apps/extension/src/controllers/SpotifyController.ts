@@ -2,7 +2,15 @@ import { Logger } from '@/logger'
 import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
 import type { AuthClient } from '@melledijkstra/auth'
 import { authState } from '@/oauth2/auth.state.svelte'
-import type { Album, PlaybackState, Playlist, Track } from 'MusicPlayer'
+import type {
+  Album,
+  PageParams,
+  PaginatedResult,
+  PlayContext,
+  PlaybackState,
+  Playlist,
+  Track,
+} from 'MusicPlayer'
 import type { ILogger } from '@melledijkstra/toolbox'
 import { convertPlayerState } from '@/transforms/spotify'
 import { BaseMusicController } from './BaseMusicController'
@@ -46,12 +54,15 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     return this.authClient
   }
 
-  async getPlaylistItems(playlist: Playlist): Promise<Track[]> {
-    return this.apiService.getPlaylistItems(playlist.id)
+  async getPlaylistItems(
+    playlist: Playlist,
+    options?: PageParams
+  ): Promise<PaginatedResult<Track>> {
+    return this.apiService.getPlaylistItems(playlist.id, options)
   }
 
-  async getPlaylists(): Promise<Playlist[]> {
-    return this.apiService.getPlaylists()
+  async getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>> {
+    return this.apiService.getPlaylists(options)
   }
 
   async switchRepeatMode(repeatMode: string | number): Promise<void> {
@@ -252,9 +263,16 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     }
   }
 
-  async playItem(mediaItem: Playlist | Album | Track) {
+  async playItem(mediaItem: Playlist | Album | Track, context?: PlayContext) {
     this.logger.log('Playing item:', mediaItem.title, mediaItem)
-    await this.apiService.play(mediaItem.uri)
+    if (mediaItem.type === 'track' && context?.contextUri) {
+      await this.apiService.play({
+        context_uri: context.contextUri,
+        offset: { uri: mediaItem.uri },
+      })
+    } else {
+      await this.apiService.play(mediaItem.uri)
+    }
     if (!this.isPlayerActive) {
       this.state.playback.isPlaying = true
       this.state.playback.position_ms = 0

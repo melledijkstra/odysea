@@ -335,4 +335,69 @@ describe('SpotifyController', () => {
       expect(mockPlayerService.disconnect).not.toHaveBeenCalled()
     })
   })
+
+  describe('context playback and pagination', () => {
+    it('playItem() sends context_uri and offset when playing a track within a playlist context', async () => {
+      const controller = createController({ isPlaying: false, position_ms: 0 })
+      await controller.initialize()
+
+      const track: Track = { ...defaultTrack }
+      await controller.playItem(track, {
+        contextUri: 'spotify:playlist:playlist-1',
+      })
+
+      expect(mockApiService.play).toHaveBeenCalledWith({
+        context_uri: 'spotify:playlist:playlist-1',
+        offset: { uri: track.uri },
+      })
+    })
+
+    it('forwards pagination parameters for getPlaylists() and getPlaylistItems()', async () => {
+      const controller = createController()
+      const mockPlaylistPage = {
+        items: [],
+        total: 40,
+        limit: 20,
+        offset: 20,
+        next: null,
+        hasMore: false,
+      }
+      const mockTrackPage = {
+        items: [],
+        total: 150,
+        limit: 100,
+        offset: 100,
+        next: null,
+        hasMore: false,
+      }
+
+      mockApiService.getPlaylists.mockResolvedValueOnce(mockPlaylistPage)
+      mockApiService.getPlaylistItems.mockResolvedValueOnce(mockTrackPage)
+
+      const playlistsResult = await controller.getPlaylists({
+        limit: 20,
+        offset: 20,
+      })
+      expect(mockApiService.getPlaylists).toHaveBeenCalledWith({
+        limit: 20,
+        offset: 20,
+      })
+      expect(playlistsResult).toEqual(mockPlaylistPage)
+
+      const tracksResult = await controller.getPlaylistItems(
+        {
+          id: 'playlist-1',
+          uri: 'spotify:playlist:playlist-1',
+          title: 'Test Playlist',
+          type: 'playlist',
+        },
+        { limit: 100, offset: 100 }
+      )
+      expect(mockApiService.getPlaylistItems).toHaveBeenCalledWith(
+        'playlist-1',
+        { limit: 100, offset: 100 }
+      )
+      expect(tracksResult).toEqual(mockTrackPage)
+    })
+  })
 })

@@ -4,6 +4,9 @@ import { playbackLoop } from '@melledijkstra/toolbox'
 import type {
   Album,
   MusicPlayerInterface,
+  PageParams,
+  PaginatedResult,
+  PlayContext,
   Playlist,
   PlaybackState,
   Track,
@@ -18,9 +21,17 @@ export abstract class BaseMusicController
 
   protected cancelPlaybackLoop?: () => void
 
-  abstract playItem(item: Track | Playlist | Album): Promise<void> | void
-  abstract getPlaylistItems(playlist: Playlist): Promise<Track[]>
-  abstract getPlaylists(): Promise<Playlist[]>
+  abstract playItem(
+    item: Track | Playlist | Album,
+    context?: PlayContext
+  ): Promise<void> | void
+  abstract getPlaylistItems(
+    playlist: Playlist,
+    options?: PageParams
+  ): Promise<PaginatedResult<Track>>
+  abstract getPlaylists(
+    options?: PageParams
+  ): Promise<PaginatedResult<Playlist>>
   abstract next(): Promise<void> | void
   abstract previous(): Promise<void> | void
   abstract initialize?(): Promise<void>

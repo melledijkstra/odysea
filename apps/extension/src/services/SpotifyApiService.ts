@@ -1,33 +1,35 @@
-import { SpotifyApiClient } from '@melledijkstra/api'
+import { SpotifyApiClient, type SpotifyPlayOptions } from '@melledijkstra/api'
 import type { AuthClient } from '@melledijkstra/auth'
-import type { Playlist, Track } from 'MusicPlayer'
+import type { PageParams, PaginatedResult, Playlist, Track } from 'MusicPlayer'
 import {
   convertSpotifyPlaylist,
   convertSpotifyTrackToMPTrack,
   convertApiPlaybackState,
 } from '@/transforms/spotify'
-import { Logger } from '@/logger'
 
 export class SpotifyApiService {
-  private logger = new Logger('SpotifyApiService')
   private api: SpotifyApiClient
 
   constructor(authClient: AuthClient) {
     this.api = new SpotifyApiClient(authClient)
   }
 
-  async getPlaylistItems(playlistId: string): Promise<Track[]> {
-    const tracks = await this.api.getPlaylistItems(playlistId)
-    return tracks.map(convertSpotifyTrackToMPTrack)
+  async getPlaylistItems(
+    playlistId: string,
+    options?: PageParams
+  ): Promise<PaginatedResult<Track>> {
+    const page = await this.api.getPlaylistItems(playlistId, options)
+    return {
+      ...page,
+      items: page.items.map(convertSpotifyTrackToMPTrack),
+    }
   }
 
-  async getPlaylists(): Promise<Playlist[]> {
-    try {
-      const playlists = await this.api.userPlaylists()
-      return playlists.map(convertSpotifyPlaylist)
-    } catch (error) {
-      this.logger.error('Failed to retrieve playlists', error)
-      return []
+  async getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>> {
+    const page = await this.api.userPlaylists(options)
+    return {
+      ...page,
+      items: page.items.map(convertSpotifyPlaylist),
     }
   }
 
@@ -43,8 +45,8 @@ export class SpotifyApiService {
     return this.api.transferPlaybackDevice(deviceId)
   }
 
-  async play(contextUri?: string): Promise<void> {
-    await this.api.play(contextUri)
+  async play(target?: string | SpotifyPlayOptions): Promise<void> {
+    await this.api.play(target)
   }
 
   async pause(): Promise<void> {
