@@ -56,23 +56,27 @@ export const convertSpotifyPlaylist = (
 
 function isSpotifyTrack(item: ApiPlaybackState['item']): item is SpotifyTrack {
   return (
-    item !== null &&
-    item !== undefined &&
-    item.type === 'track' &&
+    item?.type === 'track' &&
     'album' in item &&
-    item.album !== null &&
-    item.album !== undefined &&
+    item.album != null &&
     'artists' in item &&
     Array.isArray(item.artists)
   )
+}
+
+function mapApiRepeatState(
+  repeatState: ApiPlaybackState['repeat_state']
+): number {
+  if (repeatState === 'track') return 1
+  if (repeatState === 'context') return 2
+  return 0
 }
 
 export const convertApiPlaybackState = (
   state: ApiPlaybackState
 ): PlaybackState => {
   const device = state.device
-  const repeatMode =
-    state.repeat_state === 'off' ? 0 : state.repeat_state === 'track' ? 1 : 2
+  const repeatMode = mapApiRepeatState(state.repeat_state)
 
   return {
     isPlaying: state.is_playing,
@@ -91,7 +95,7 @@ export const convertPlayerState = (
   currentState?: PlaybackState
 ): PlaybackState => {
   const currentTrack = state.track_window?.current_track
-  if (!currentTrack || currentTrack.type !== 'track') {
+  if (currentTrack?.type !== 'track') {
     return {
       isPlaying: !state.paused,
       position_ms: state.position ?? 0,

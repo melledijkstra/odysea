@@ -7,7 +7,7 @@
   import { MPState } from '@/components/musicplayer/state.svelte'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { spotifyState } from './spotify.state.svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
 
   const controller = $state<SpotifyController>(new SpotifyController(MPState))
 
@@ -44,11 +44,20 @@
 
   $effect(() => {
     const isAuthenticated = authState.providers.spotify.isAuthenticated
-    controller.handleAuthChange(isAuthenticated)
+    untrack(() => {
+      controller.handleAuthChange(isAuthenticated)
+    })
   })
 
   $effect(() => {
-    controller.setPanelOpen(spotifyState.isPanelOpen)
+    const isOpen = spotifyState.isPanelOpen
+    untrack(() => {
+      if (isOpen) {
+        controller.onPanelOpen()
+      } else {
+        controller.onPanelClose()
+      }
+    })
   })
 </script>
 

@@ -19,6 +19,20 @@ export abstract class BaseClient {
     }
   }
 
+  protected isJsonResponse(response: Response): boolean {
+    return (
+      response.headers.get('content-type')?.includes('application/json') ??
+      false
+    )
+  }
+
+  protected async createError(response: Response): Promise<Error> {
+    const detail = response.statusText || 'Unknown error'
+    return new Error(
+      `${this.constructor.name} request failed (${response.status}): ${detail}`
+    )
+  }
+
   async request<T>(
     endpoint: string,
     config?: RequestInit,
@@ -40,13 +54,15 @@ export abstract class BaseClient {
       },
     })
 
-    if (
-      response.ok &&
-      response.status !== 204 &&
-      response.headers.get('content-type')?.includes('application/json')
-    ) {
+    if (!response.ok) {
+      throw await this.createError(response)
+    }
+
+    if (response.status !== 204 && this.isJsonResponse(response)) {
       return (await response.json()) as T
     }
+
+    return undefined
   }
 
   async safeRequest<T>(

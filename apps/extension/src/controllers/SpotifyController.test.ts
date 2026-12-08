@@ -8,125 +8,41 @@ import {
 import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
 import {
   apiDeviceFixture,
+  apiPlaybackStateTrackFixture,
   localSdkDeviceFixture,
   sdkPlaybackStateFixture,
 } from '@/fixtures/spotify/api-playback'
 import { defaultTrack } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
+import {
+  createMockAuthClient,
+  createMockSpotifyApiClient,
+  createMockSpotifyPlayerService,
+} from '@/test-utils/spotify'
 
-const mockApiService = {
-  getPlaylistItems: vi.fn(),
-  getPlaylists: vi.fn(),
-  toggleRepeatMode: vi.fn(),
-  availableDevices: vi.fn(),
-  transferPlaybackDevice: vi.fn(),
-  play: vi.fn(),
-  pause: vi.fn(),
-  nextTrack: vi.fn(),
-  previousTrack: vi.fn(),
-  setVolume: vi.fn(),
-  seek: vi.fn(),
-  getPlaybackState: vi.fn(),
-  getPlaybackStateWithDevice: vi.fn(),
-  toggleShuffle: vi.fn(),
-}
-
-type PlayerCallbacks = {
-  onStateChanged: (state: Spotify.PlaybackState | null) => void
-  onReady: (deviceId: string) => void
-  onNotReady: (deviceId: string) => void
-}
-
-let capturedCallbacks: PlayerCallbacks | undefined
-
-const mockPlayerService = {
-  setCallbacks: vi.fn((cbs: PlayerCallbacks) => {
-    capturedCallbacks = cbs
-  }),
-  initialize: vi.fn(),
-  disconnect: vi.fn(),
-  resume: vi.fn(),
-  pause: vi.fn(),
-  nextTrack: vi.fn(),
-  previousTrack: vi.fn(),
-  setVolume: vi.fn(),
-  getVolume: vi.fn(),
-  seek: vi.fn(),
-  getCurrentState: vi.fn(),
-  hasPlayer: vi.fn(),
-}
-
-const mockAuthClient = {
-  isAuthenticated: vi.fn(),
-  getAuthToken: vi.fn(),
-}
-
-vi.mock('@/oauth2/auth.state.svelte', () => ({
-  authState: {
-    clients: {
-      get spotify() {
-        return mockAuthClient
-      },
-    },
-    providers: {
-      spotify: {
-        isAuthenticated: true,
-      },
-    },
-  },
-}))
-
-vi.mock('@/services/SpotifyApiService', () => ({
-  SpotifyApiService: vi.fn(function () {
-    return mockApiService
-  }),
-}))
-
-vi.mock('@/services/SpotifyPlayerService', () => ({
-  SpotifyPlayerService: vi.fn(function () {
-    return mockPlayerService
-  }),
-}))
-
-function createController(overrides: Partial<PlaybackState> = {}) {
+function createTestSubject(overrides: Partial<PlaybackState> = {}) {
+  const authClient = createMockAuthClient()
+  const apiClient = createMockSpotifyApiClient()
+  const playerService = createMockSpotifyPlayerService()
   const playback: PlaybackState = {
     ...defaultPlaybackState,
     ...overrides,
   }
-  return new SpotifyController({ playback })
+  const controller = new SpotifyController(
+    { playback },
+    { authClient, apiClient, playerService }
+  )
+
+  return { controller, authClient, apiClient, playerService }
 }
 
 describe('SpotifyController', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.clearAllMocks()
-    capturedCallbacks = undefined
 
     spotifyState.deviceId = undefined
     spotifyState.devices = []
     spotifyState.isPanelOpen = false
-
-    mockAuthClient.isAuthenticated.mockResolvedValue(true)
-    mockPlayerService.initialize.mockResolvedValue(undefined)
-    mockPlayerService.hasPlayer.mockReturnValue(true)
-    mockPlayerService.getVolume.mockResolvedValue(0.8)
-    mockPlayerService.getCurrentState.mockResolvedValue(null)
-    mockApiService.availableDevices.mockResolvedValue([])
-    mockApiService.play.mockResolvedValue(undefined)
-    mockApiService.pause.mockResolvedValue(undefined)
-    mockApiService.nextTrack.mockResolvedValue(undefined)
-    mockApiService.previousTrack.mockResolvedValue(undefined)
-    mockApiService.toggleShuffle.mockResolvedValue(undefined)
-    mockApiService.toggleRepeatMode.mockResolvedValue(undefined)
-    mockApiService.transferPlaybackDevice.mockResolvedValue(true)
-    mockApiService.getPlaybackStateWithDevice.mockResolvedValue({
-      playbackState: {
-        ...defaultPlaybackState,
-        isPlaying: true,
-        position_ms: 5000,
-      },
-      deviceId: apiDeviceFixture.id,
-    })
 
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -140,29 +56,29 @@ describe('SpotifyController', () => {
 
   describe('lifecycle and re-initialization', () => {
     it('resets initialized flag in destroy() so re-initialization works', async () => {
-      const controller = createController()
+      const { controller, playerService } = createTestSubject()
 
       await controller.initialize()
-      expect(mockPlayerService.initialize).toHaveBeenCalledTimes(1)
+      expect(playerService.initialize).toHaveBeenCalledTimes(1)
 
       // Idempotent while initialized
       await controller.initialize()
-      expect(mockPlayerService.initialize).toHaveBeenCalledTimes(1)
+      expect(playerService.initialize).toHaveBeenCalledTimes(1)
 
       controller.destroy()
-      expect(mockPlayerService.disconnect).toHaveBeenCalledTimes(1)
+      expect(playerService.disconnect).toHaveBeenCalledTimes(1)
 
       // Can re-initialize after destroy
       await controller.initialize()
-      expect(mockPlayerService.initialize).toHaveBeenCalledTimes(2)
+      expect(playerService.initialize).toHaveBeenCalledTimes(2)
     })
 
     it('syncs SDK volume when ready event fires', async () => {
-      const controller = createController({ volume: 20 })
+      const { controller, playerService } = createTestSubject({ volume: 20 })
       await controller.initialize()
 
-      mockPlayerService.getVolume.mockResolvedValue(0.65)
-      capturedCallbacks?.onReady(localSdkDeviceFixture.id)
+      playerService.getVolume.mockResolvedValue(0.65)
+      playerService.emitReady(localSdkDeviceFixture.id)
       await vi.runAllTimersAsync()
 
       expect(spotifyState.deviceId).toBe(localSdkDeviceFixture.id)
@@ -172,12 +88,15 @@ describe('SpotifyController', () => {
 
   describe('isPlayerActive tracking & volume sync', () => {
     it('marks player active and syncs volume when playerStateChanged receives non-null state', async () => {
-      const controller = createController({ volume: 30 })
+      const { controller, apiClient, playerService } = createTestSubject({
+        volume: 30,
+      })
       await controller.initialize()
-      controller.setPanelOpen(true)
-      mockApiService.getPlaybackStateWithDevice.mockClear()
+      spotifyState.isPanelOpen = true
+      controller.onPanelOpen()
+      apiClient.getPlaybackState.mockClear()
 
-      mockPlayerService.getVolume.mockResolvedValue(0.75)
+      playerService.getVolume.mockResolvedValue(0.75)
       await controller.playerStateChanged(sdkPlaybackStateFixture)
 
       expect(controller.isPlayerActive).toBe(true)
@@ -188,22 +107,20 @@ describe('SpotifyController', () => {
 
       // Polling should be stopped while local SDK is active
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 2)
-      expect(mockApiService.getPlaybackStateWithDevice).not.toHaveBeenCalled()
+      expect(apiClient.getPlaybackState).not.toHaveBeenCalled()
     })
 
     it('sets isPlayerActive = true during syncState when Web API reports local SDK device', async () => {
-      const controller = createController({ volume: 10 })
+      const { controller, apiClient, playerService } = createTestSubject({
+        volume: 10,
+      })
       await controller.initialize()
       spotifyState.deviceId = localSdkDeviceFixture.id
-      mockPlayerService.getVolume.mockResolvedValue(0.9)
+      playerService.getVolume.mockResolvedValue(0.9)
 
-      mockApiService.getPlaybackStateWithDevice.mockResolvedValue({
-        playbackState: {
-          ...defaultPlaybackState,
-          isPlaying: true,
-          position_ms: 10000,
-        },
-        deviceId: localSdkDeviceFixture.id,
+      apiClient.getPlaybackState.mockResolvedValue({
+        ...apiPlaybackStateTrackFixture,
+        device: localSdkDeviceFixture,
       })
 
       await controller.syncState()
@@ -213,9 +130,9 @@ describe('SpotifyController', () => {
     })
 
     it('handles idle 204 response cleanly during syncState', async () => {
-      const controller = createController({ isPlaying: true })
+      const { controller, apiClient } = createTestSubject({ isPlaying: true })
       await controller.initialize()
-      mockApiService.getPlaybackStateWithDevice.mockResolvedValue(undefined)
+      apiClient.getPlaybackState.mockResolvedValue(undefined)
 
       await controller.syncState()
 
@@ -226,24 +143,29 @@ describe('SpotifyController', () => {
 
   describe('eventual consistency & optimistic updates', () => {
     it('playItem() optimistically updates state and schedules delayed sync when external device is active', async () => {
-      const controller = createController({ isPlaying: false, position_ms: 50 })
+      const { controller, apiClient } = createTestSubject({
+        isPlaying: false,
+        position_ms: 50,
+      })
       await controller.initialize()
 
       const track: Track = { ...defaultTrack }
       await controller.playItem(track)
 
-      expect(mockApiService.play).toHaveBeenCalledWith(track.uri)
+      expect(apiClient.play).toHaveBeenCalledWith(track.uri)
       expect(controller.state.playback.isPlaying).toBe(true)
       expect(controller.state.playback.position_ms).toBe(0)
       expect(controller.state.playback.currentItem).toEqual(track)
-      expect(mockApiService.getPlaybackStateWithDevice).not.toHaveBeenCalled()
+      expect(apiClient.getPlaybackState).not.toHaveBeenCalled()
 
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
     })
 
     it('debounces rapid next() calls so only one reconciliation sync fires', async () => {
-      const controller = createController({ position_ms: 45000 })
+      const { controller, apiClient } = createTestSubject({
+        position_ms: 45000,
+      })
       await controller.initialize()
 
       await controller.next()
@@ -251,15 +173,18 @@ describe('SpotifyController', () => {
       await controller.next()
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS / 2)
 
-      expect(mockApiService.nextTrack).toHaveBeenCalledTimes(2)
-      expect(mockApiService.getPlaybackStateWithDevice).not.toHaveBeenCalled()
+      expect(apiClient.nextTrack).toHaveBeenCalledTimes(2)
+      expect(apiClient.getPlaybackState).not.toHaveBeenCalled()
 
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
     })
 
     it('optimistically toggles shuffle and repeat mode and schedules reconciliation sync', async () => {
-      const controller = createController({ shuffle: false, repeatMode: 0 })
+      const { controller, apiClient } = createTestSubject({
+        shuffle: false,
+        repeatMode: 0,
+      })
       await controller.initialize()
 
       await controller.toggleShuffle(true)
@@ -269,33 +194,31 @@ describe('SpotifyController', () => {
       expect(controller.state.playback.repeatMode).toBe(1)
 
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
     })
 
     it('trackEnded() schedules delayed syncState and updates playback state', async () => {
-      const controller = createController({ isPlaying: true, position_ms: 100 })
+      const { controller, apiClient } = createTestSubject({
+        isPlaying: true,
+        position_ms: 100,
+      })
       await controller.initialize()
 
-      const nextTrackState: PlaybackState = {
-        ...defaultPlaybackState,
-        isPlaying: true,
-        position_ms: 500,
-      }
-      mockApiService.getPlaybackStateWithDevice.mockResolvedValue({
-        playbackState: nextTrackState,
-        deviceId: apiDeviceFixture.id,
+      apiClient.getPlaybackState.mockResolvedValue({
+        ...apiPlaybackStateTrackFixture,
+        progress_ms: 500,
       })
 
       controller.trackEnded()
-      expect(mockApiService.getPlaybackStateWithDevice).not.toHaveBeenCalled()
+      expect(apiClient.getPlaybackState).not.toHaveBeenCalled()
 
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
       expect(controller.state.playback.position_ms).toBe(500)
     })
 
     it('activateDevice() transfers to external device and schedules delayed sync', async () => {
-      const controller = createController()
+      const { controller, apiClient } = createTestSubject()
       await controller.initialize()
       spotifyState.deviceId = localSdkDeviceFixture.id
       spotifyState.devices = [localSdkDeviceFixture, apiDeviceFixture]
@@ -306,33 +229,46 @@ describe('SpotifyController', () => {
         spotifyState.devices.find((d) => d.id === apiDeviceFixture.id)
           ?.is_active
       ).toBe(true)
-      expect(mockApiService.getPlaybackStateWithDevice).not.toHaveBeenCalled()
+      expect(apiClient.getPlaybackState).not.toHaveBeenCalled()
 
       await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('panel polling', () => {
     it('polls while panel is open, authenticated, and external device is active, then stops on close', async () => {
-      const controller = createController()
+      const { controller, apiClient, playerService } = createTestSubject()
       await controller.initialize()
 
-      controller.setPanelOpen(true)
+      spotifyState.isPanelOpen = true
+      controller.onPanelOpen()
       // Immediate sync on open
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(1)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
 
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(2)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(2)
 
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(3)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(3)
 
       // Closing panel stops polling immediately without disconnecting SDK
-      controller.setPanelOpen(false)
+      spotifyState.isPanelOpen = false
+      controller.onPanelClose()
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3)
-      expect(mockApiService.getPlaybackStateWithDevice).toHaveBeenCalledTimes(3)
-      expect(mockPlayerService.disconnect).not.toHaveBeenCalled()
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(3)
+      expect(playerService.disconnect).not.toHaveBeenCalled()
+    })
+
+    it('reads spotifyState.isPanelOpen directly during initialize() and starts polling when already open', async () => {
+      const { controller, apiClient } = createTestSubject()
+      spotifyState.isPanelOpen = true
+
+      await controller.initialize()
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+      expect(apiClient.getPlaybackState).toHaveBeenCalledTimes(2)
     })
   })
 })

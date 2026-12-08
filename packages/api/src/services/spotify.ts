@@ -10,6 +10,29 @@ import { TokenBaseClient } from '../tokenbaseclient'
 
 const BASE_URL = 'https://api.spotify.com/v1'
 
+type SpotifyErrorBody = {
+  error?: { message?: string; reason?: string } | string
+}
+
+function formatSpotifyErrorDetail(
+  body: SpotifyErrorBody,
+  fallback: string
+): string {
+  const err = body?.error
+  if (typeof err === 'string' && err) {
+    return err
+  }
+  if (err && typeof err === 'object') {
+    if (err.message && err.reason) {
+      return `${err.message} (${err.reason})`
+    }
+    if (err.message) {
+      return err.message
+    }
+  }
+  return fallback
+}
+
 export class SpotifyApiClient extends TokenBaseClient {
   logger = new Logger('SpotifyApi')
 
@@ -17,60 +40,17 @@ export class SpotifyApiClient extends TokenBaseClient {
     super(BASE_URL, () => this.authClient.getAuthToken())
   }
 
-  override async request<T>(
-    endpoint: string,
-    config?: RequestInit,
-    queryParams?: URLSearchParams
-  ): Promise<T | undefined> {
-    const url = new URL(`${this.getBaseUrl()}${endpoint}`)
-
-    if (queryParams) {
-      url.search = queryParams.toString()
-    }
-
-    const headers = await this._getHeaders()
-
-    const response = await fetch(url.toString(), {
-      ...config,
-      headers: {
-        ...headers,
-        ...config?.headers,
-      },
-    })
-
-    if (!response.ok) {
-      let detail = response.statusText || 'Unknown error'
-      if (response.headers.get('content-type')?.includes('application/json')) {
-        try {
-          const body = (await response.json()) as {
-            error?: { message?: string; reason?: string } | string
-          }
-          if (typeof body?.error === 'string' && body.error) {
-            detail = body.error
-          } else if (body?.error && typeof body.error === 'object') {
-            const message = body.error.message
-            const reason = body.error.reason
-            if (message && reason) {
-              detail = `${message} (${reason})`
-            } else if (message) {
-              detail = message
-            }
-          }
-        } catch {
-          // Fallback to statusText if JSON parsing fails
-        }
+  protected override async createError(response: Response): Promise<Error> {
+    let detail = response.statusText || 'Unknown error'
+    if (this.isJsonResponse(response)) {
+      try {
+        const body = (await response.json()) as SpotifyErrorBody
+        detail = formatSpotifyErrorDetail(body, detail)
+      } catch {
+        // Fallback to statusText if JSON parsing fails
       }
-      throw new Error(`Spotify API error (${response.status}): ${detail}`)
     }
-
-    if (
-      response.status !== 204 &&
-      response.headers.get('content-type')?.includes('application/json')
-    ) {
-      return (await response.json()) as T
-    }
-
-    return undefined
+    return new Error(`Spotify API error (${response.status}): ${detail}`)
   }
 
   async getPlaylistItems(playlistId: string): Promise<Track[]> {
