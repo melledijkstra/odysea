@@ -1,14 +1,20 @@
-import { describe, it, expect, vi } from 'vitest'
-import { CrossTabLock, type LockManagerLike } from './crossTabLock'
-import {
-  createSimulatedTabLockEnv,
-  flushMicrotasks,
-} from '@/test-utils/crossTabLock'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { CrossTabLock } from './crossTabLock'
+import { stubBrowserLockApis, flushMicrotasks } from '@/test-utils/crossTabLock'
 
 describe('CrossTabLock', () => {
+  let env: ReturnType<typeof stubBrowserLockApis>
+
+  beforeEach(() => {
+    env = stubBrowserLockApis()
+  })
+
+  afterEach(() => {
+    env.restore()
+  })
+
   it('acquires an available lock and holds it until release()', async () => {
-    const env = createSimulatedTabLockEnv('test-lock')
-    const lock = env.createLock()
+    const lock = new CrossTabLock('test-lock')
 
     const acquired = await lock.acquire()
 
@@ -18,7 +24,7 @@ describe('CrossTabLock', () => {
 
     // Idempotent when already acquired
     expect(await lock.acquire()).toBe(true)
-    expect(env.lockManager.request).toHaveBeenCalledTimes(1)
+    expect(env.request).toHaveBeenCalledTimes(1)
 
     lock.release()
     await Promise.resolve()
@@ -28,9 +34,8 @@ describe('CrossTabLock', () => {
   })
 
   it('prevents a second tab from acquiring the lock while held by the first tab', async () => {
-    const env = createSimulatedTabLockEnv('test-lock')
-    const tab1Lock = env.createLock()
-    const tab2Lock = env.createLock()
+    const tab1Lock = new CrossTabLock('test-lock')
+    const tab2Lock = new CrossTabLock('test-lock')
 
     expect(await tab1Lock.acquire()).toBe(true)
     expect(await tab2Lock.acquire()).toBe(false)
@@ -42,11 +47,9 @@ describe('CrossTabLock', () => {
   })
 
   it('notifies waiting tabs via BroadcastChannel on release so another tab can acquire ownership', async () => {
-    const env = createSimulatedTabLockEnv('test-lock')
     const onTab2LockReleased = vi.fn()
-
-    const tab1Lock = env.createLock()
-    const tab2Lock = env.createLock({ onLockReleased: onTab2LockReleased })
+    const tab1Lock = new CrossTabLock('test-lock')
+    const tab2Lock = new CrossTabLock('test-lock', onTab2LockReleased)
 
     expect(await tab1Lock.acquire()).toBe(true)
     expect(await tab2Lock.acquire()).toBe(false)
@@ -66,7 +69,7 @@ describe('CrossTabLock', () => {
     let triggerGrant: (() => void) | undefined
     let lockHeld = false
 
-    const deferredLockManager: LockManagerLike = {
+    env.setNavigatorLocks({
       request: vi.fn(
         (
           name: string,
@@ -84,14 +87,10 @@ describe('CrossTabLock', () => {
               }
             }
           })
-      ),
-    }
-
-    const lock = new CrossTabLock({
-      lockName: 'test-lock',
-      lockManager: deferredLockManager,
-      createChannel: () => null,
+      ) as unknown as LockManager['request'],
     })
+
+    const lock = new CrossTabLock('test-lock')
 
     const acquirePromise = lock.acquire()
     lock.release()
@@ -103,8 +102,7 @@ describe('CrossTabLock', () => {
   })
 
   it('releases lock and closes BroadcastChannel on destroy()', async () => {
-    const env = createSimulatedTabLockEnv('test-lock')
-    const lock = env.createLock()
+    const lock = new CrossTabLock('test-lock')
 
     expect(await lock.acquire()).toBe(true)
     expect(env.channelsByName.get('test-lock:channel')?.size).toBe(1)
@@ -118,11 +116,8 @@ describe('CrossTabLock', () => {
   })
 
   it('falls back gracefully when Web Locks API is unavailable', async () => {
-    const lock = new CrossTabLock({
-      lockName: 'test-lock',
-      lockManager: null,
-      createChannel: () => null,
-    })
+    env.setNavigatorLocks(undefined)
+    const lock = new CrossTabLock('test-lock')
 
     expect(await lock.acquire()).toBe(true)
     expect(lock.isAcquired()).toBe(true)
@@ -132,15 +127,15 @@ describe('CrossTabLock', () => {
   })
 
   it('falls back gracefully when lockManager.request rejects unexpectedly', async () => {
-    const failingLockManager: LockManagerLike = {
-      request: vi.fn().mockRejectedValue(new Error('SecurityError')),
-    }
-
-    const lock = new CrossTabLock({
-      lockName: 'test-lock',
-      lockManager: failingLockManager,
-      createChannel: () => null,
+    env.setNavigatorLocks({
+      request: vi
+        .fn()
+        .mockRejectedValue(
+          new Error('SecurityError')
+        ) as unknown as LockManager['request'],
     })
+
+    const lock = new CrossTabLock('test-lock')
 
     expect(await lock.acquire()).toBe(true)
     expect(lock.isAcquired()).toBe(true)

@@ -57,8 +57,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.playerService =
       deps.playerService ??
       new SpotifyPlayerService(this.authClient, this.state.playback.volume)
-    this.tabLock =
-      deps.tabLock ?? new CrossTabLock({ lockName: SPOTIFY_PLAYER_LOCK_NAME })
+    this.tabLock = deps.tabLock ?? new CrossTabLock(SPOTIFY_PLAYER_LOCK_NAME)
     this.tabLock.setOnLockReleased(() => {
       this.handleExternalLockReleased()
     })
