@@ -13,14 +13,17 @@ import {
 } from '@/transforms/spotify'
 import { BaseMusicController } from './BaseMusicController'
 import { SpotifyPlayerService } from '@/services/SpotifyPlayerService'
+import { CrossTabLock } from '@/utils/crossTabLock'
 
 export const RECONCILE_DELAY_MS = 400
 export const POLL_INTERVAL_MS = 5000
+export const SPOTIFY_PLAYER_LOCK_NAME = 'odysea:spotify-web-playback-sdk'
 
 export interface SpotifyControllerDeps {
   authClient?: AuthClient
   apiClient?: SpotifyApiClient
   playerService?: SpotifyPlayerService
+  tabLock?: CrossTabLock
 }
 
 function normalizeRepeatMode(repeatMode: string | number): number {
@@ -35,6 +38,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   protected authClient: AuthClient
   protected playerService: SpotifyPlayerService
   protected apiClient: SpotifyApiClient
+  private readonly tabLock: CrossTabLock
 
   private initialized: boolean = false
   public isPlayerActive: boolean = false
@@ -53,6 +57,10 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.playerService =
       deps.playerService ??
       new SpotifyPlayerService(this.authClient, this.state.playback.volume)
+    this.tabLock = deps.tabLock ?? new CrossTabLock(SPOTIFY_PLAYER_LOCK_NAME)
+    this.tabLock.setOnLockReleased(() => {
+      this.handleExternalLockReleased()
+    })
 
     this.playerService.setCallbacks({
       onStateChanged: (playerState) => {
@@ -101,17 +109,10 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
     this.initialized = true
     this.currentAuthState = await this.authClient.isAuthenticated()
+    if (!this.initialized) return
 
     if (this.currentAuthState) {
-      try {
-        await this.playerService.initialize()
-      } catch (err) {
-        this.logger.error('Failed to initialize Spotify player:', err)
-      }
-      if (spotifyState.isPanelOpen) {
-        await this.syncState()
-      }
-      this.updatePolling()
+      await this.activateWithTabLock()
     }
   }
 
@@ -121,20 +122,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
     this.logger.log('Spotify auth state changed reactively:', isAuthenticated)
     if (isAuthenticated) {
-      if (!this.playerService.hasPlayer()) {
-        try {
-          await this.playerService.initialize()
-        } catch (err) {
-          this.logger.error(
-            'Failed to initialize Spotify player after re-auth:',
-            err
-          )
-        }
-      }
-      if (spotifyState.isPanelOpen) {
-        await this.syncState()
-      }
-      this.updatePolling()
+      await this.activateWithTabLock()
     } else {
       this.stateVersion++
       this.isPlayerActive = false
@@ -142,13 +130,26 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       this.stopPolling()
       this.stopPlaybackLoop()
       this.playerService.disconnect()
+      this.tabLock.release()
       delete spotifyState.deviceId
       spotifyState.devices = []
+      spotifyState.tabLockStatus = 'pending'
     }
   }
 
+  async retryTabLock(): Promise<boolean> {
+    if (!this.initialized || !this.currentAuthState) {
+      return false
+    }
+
+    return this.activateWithTabLock()
+  }
+
   onPanelOpen() {
-    if (this.currentAuthState) {
+    if (
+      this.currentAuthState &&
+      spotifyState.tabLockStatus !== 'held-by-other'
+    ) {
       this.triggerSyncState()
     }
     this.updatePolling()
@@ -164,8 +165,56 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.cancelScheduledSync()
     this.stopPolling()
     this.playerService.disconnect()
+    this.tabLock.destroy()
     this.isPlayerActive = false
     this.initialized = false
+    delete spotifyState.deviceId
+    spotifyState.tabLockStatus = 'pending'
+  }
+
+  private async activateWithTabLock(): Promise<boolean> {
+    const acquired = await this.acquireLockAndInitializePlayer()
+    if (acquired && spotifyState.isPanelOpen) {
+      await this.syncState()
+    }
+    this.updatePolling()
+    return acquired
+  }
+
+  private async acquireLockAndInitializePlayer(): Promise<boolean> {
+    const acquired = await this.tabLock.acquire()
+    if (!this.initialized || !this.currentAuthState) {
+      if (acquired) {
+        this.tabLock.release()
+      }
+      return false
+    }
+
+    if (!acquired) {
+      spotifyState.tabLockStatus = 'held-by-other'
+      return false
+    }
+
+    spotifyState.tabLockStatus = 'acquired'
+    try {
+      await this.playerService.initialize()
+    } catch (err) {
+      this.logger.error('Failed to initialize Spotify player:', err)
+    }
+    return true
+  }
+
+  private handleExternalLockReleased() {
+    if (
+      !this.initialized ||
+      !this.currentAuthState ||
+      this.tabLock.isAcquired()
+    ) {
+      return
+    }
+    this.retryTabLock().catch((err) => {
+      this.logger.warn('Failed to re-acquire Spotify tab lock:', err)
+    })
   }
 
   private triggerSyncState() {
@@ -199,7 +248,10 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
   private updatePolling() {
     const shouldPoll =
-      spotifyState.isPanelOpen && this.currentAuthState && !this.isPlayerActive
+      spotifyState.isPanelOpen &&
+      this.currentAuthState &&
+      !this.isPlayerActive &&
+      spotifyState.tabLockStatus !== 'held-by-other'
     if (shouldPoll && this.pollTimer === undefined) {
       this.pollTimer = setInterval(() => {
         this.triggerSyncState()

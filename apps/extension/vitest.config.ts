@@ -24,7 +24,12 @@ export default mergeConfig(
       exclude: ['**/node_modules/**', '**/dist/**', '**/tests/e2e/**'],
       server: {
         deps: {
-          inline: [/@melledijkstra\/ui/, /bits-ui/],
+          inline: [
+            /@melledijkstra\/ui/,
+            /bits-ui/,
+            /runed/,
+            /@tanstack\/svelte-query/,
+          ],
         },
       },
     },
