@@ -4,28 +4,11 @@ export type TabLockMessage = {
   type: 'lock-released'
 }
 
-export interface BroadcastChannelLike {
-  postMessage(message: TabLockMessage): void
-  close(): void
-  onmessage: ((event: MessageEvent<unknown>) => void) | null
+function isLockReleasedMessage(data: unknown): data is TabLockMessage {
+  return isRecord(data) && data.type === 'lock-released'
 }
 
-export interface LockManagerLike {
-  request(
-    name: string,
-    options: LockOptions,
-    callback: (lock: Lock | null) => Promise<void> | void
-  ): Promise<void>
-}
-
-export interface CrossTabLockOptions {
-  lockName: string
-  lockManager?: LockManagerLike | null
-  createChannel?: (name: string) => BroadcastChannelLike | null
-  onLockReleased?: () => void
-}
-
-function defaultCreateChannel(name: string): BroadcastChannelLike | null {
+function createBroadcastChannel(name: string): BroadcastChannel | null {
   if (typeof BroadcastChannel === 'undefined') {
     return null
   }
@@ -36,30 +19,17 @@ function defaultCreateChannel(name: string): BroadcastChannelLike | null {
   }
 }
 
-function isLockReleasedMessage(data: unknown): data is TabLockMessage {
-  return isRecord(data) && data.type === 'lock-released'
-}
-
 export class CrossTabLock {
-  private readonly lockName: string
-  private readonly lockManagerOverride?: LockManagerLike | null
-  private readonly createChannelFn: (
-    name: string
-  ) => BroadcastChannelLike | null
-  private onLockReleasedCb?: () => void
-
-  private channel: BroadcastChannelLike | null = null
+  private channel: BroadcastChannel | null = null
   private acquired: boolean = false
   private releaseHold?: () => void
   private pendingAcquire?: Promise<boolean>
   private generation: number = 0
 
-  constructor(options: CrossTabLockOptions) {
-    this.lockName = options.lockName
-    this.lockManagerOverride = options.lockManager
-    this.createChannelFn = options.createChannel ?? defaultCreateChannel
-    this.onLockReleasedCb = options.onLockReleased
-  }
+  constructor(
+    private readonly lockName: string,
+    private onLockReleasedCb?: () => void
+  ) {}
 
   setOnLockReleased(callback?: () => void): void {
     this.onLockReleasedCb = callback
@@ -75,7 +45,8 @@ export class CrossTabLock {
 
     this.ensureChannel()
 
-    const lockManager = this.getLockManager()
+    const lockManager =
+      typeof navigator !== 'undefined' ? navigator.locks : null
     if (!lockManager) {
       this.acquired = true
       return true
@@ -120,7 +91,7 @@ export class CrossTabLock {
   }
 
   private requestExclusiveLock(
-    lockManager: LockManagerLike,
+    lockManager: LockManager,
     attemptGeneration: number
   ): Promise<boolean> {
     return new Promise<boolean>((resolveAcquire) => {
@@ -150,19 +121,9 @@ export class CrossTabLock {
     })
   }
 
-  private getLockManager(): LockManagerLike | null {
-    if (this.lockManagerOverride !== undefined) {
-      return this.lockManagerOverride
-    }
-    if (typeof navigator !== 'undefined' && navigator.locks) {
-      return navigator.locks
-    }
-    return null
-  }
-
   private ensureChannel(): void {
     if (this.channel) return
-    const channel = this.createChannelFn(`${this.lockName}:channel`)
+    const channel = createBroadcastChannel(`${this.lockName}:channel`)
     if (!channel) return
 
     channel.onmessage = (event: MessageEvent<unknown>) => {
@@ -175,7 +136,9 @@ export class CrossTabLock {
 
   private broadcastReleased(): void {
     try {
-      this.channel?.postMessage({ type: 'lock-released' })
+      this.channel?.postMessage({
+        type: 'lock-released',
+      } satisfies TabLockMessage)
     } catch {
       // Ignore broadcast errors during tab teardown
     }

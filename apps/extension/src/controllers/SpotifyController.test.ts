@@ -4,6 +4,7 @@ import {
   SpotifyController,
   RECONCILE_DELAY_MS,
   POLL_INTERVAL_MS,
+  SPOTIFY_PLAYER_LOCK_NAME,
 } from './SpotifyController'
 import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
 import {
@@ -19,16 +20,9 @@ import {
   createMockSpotifyApiClient,
   createMockSpotifyPlayerService,
 } from '@/test-utils/spotify'
-import {
-  createSimulatedTabLockEnv,
-  flushMicrotasks,
-} from '@/test-utils/crossTabLock'
-import type { CrossTabLock } from '@/utils/crossTabLock'
+import { stubBrowserLockApis, flushMicrotasks } from '@/test-utils/crossTabLock'
 
-function createTestSubject(
-  overrides: Partial<PlaybackState> = {},
-  tabLock?: CrossTabLock
-) {
+function createTestSubject(overrides: Partial<PlaybackState> = {}) {
   const authClient = createMockAuthClient()
   const apiClient = createMockSpotifyApiClient()
   const playerService = createMockSpotifyPlayerService()
@@ -38,7 +32,7 @@ function createTestSubject(
   }
   const controller = new SpotifyController(
     { playback },
-    { authClient, apiClient, playerService, tabLock }
+    { authClient, apiClient, playerService }
   )
 
   return { controller, authClient, apiClient, playerService }
@@ -282,12 +276,18 @@ describe('SpotifyController', () => {
   })
 
   describe('cross-tab Web Playback SDK locking', () => {
+    let lockEnv: ReturnType<typeof stubBrowserLockApis>
+
+    beforeEach(() => {
+      lockEnv = stubBrowserLockApis()
+    })
+
+    afterEach(() => {
+      lockEnv.restore()
+    })
+
     it('acquires the lock immediately in a single tab without ever setting held-by-other', async () => {
-      const env = createSimulatedTabLockEnv('test-spotify-lock')
-      const { controller, playerService } = createTestSubject(
-        {},
-        env.createLock()
-      )
+      const { controller, playerService } = createTestSubject()
 
       expect(spotifyState.tabLockStatus).toBe('pending')
 
@@ -295,19 +295,18 @@ describe('SpotifyController', () => {
 
       expect(spotifyState.tabLockStatus).toBe('acquired')
       expect(playerService.initialize).toHaveBeenCalledTimes(1)
-      expect(env.heldLocks.has('test-spotify-lock')).toBe(true)
+      expect(lockEnv.heldLocks.has(SPOTIFY_PLAYER_LOCK_NAME)).toBe(true)
 
       controller.destroy()
       await Promise.resolve()
 
       expect(spotifyState.tabLockStatus).toBe('pending')
-      expect(env.heldLocks.has('test-spotify-lock')).toBe(false)
+      expect(lockEnv.heldLocks.has(SPOTIFY_PLAYER_LOCK_NAME)).toBe(false)
     })
 
     it('detects active lock in a second tab and prevents duplicate SDK initialization', async () => {
-      const env = createSimulatedTabLockEnv('test-spotify-lock')
-      const tab1 = createTestSubject({}, env.createLock())
-      const tab2 = createTestSubject({}, env.createLock())
+      const tab1 = createTestSubject()
+      const tab2 = createTestSubject()
 
       await tab1.controller.initialize()
       expect(tab1.playerService.initialize).toHaveBeenCalledTimes(1)
@@ -329,9 +328,8 @@ describe('SpotifyController', () => {
     })
 
     it('automatically acquires ownership in waiting tab when owning tab destroys and releases lock', async () => {
-      const env = createSimulatedTabLockEnv('test-spotify-lock')
-      const tab1 = createTestSubject({}, env.createLock())
-      const tab2 = createTestSubject({}, env.createLock())
+      const tab1 = createTestSubject()
+      const tab2 = createTestSubject()
 
       await tab1.controller.initialize()
       await tab2.controller.initialize()
@@ -353,12 +351,9 @@ describe('SpotifyController', () => {
     })
 
     it('releases lock on logout so another tab can acquire via retryTabLock()', async () => {
-      const env = createSimulatedTabLockEnv('test-spotify-lock')
-      const tab1 = createTestSubject({}, env.createLock())
-      const tab2 = createTestSubject(
-        {},
-        env.createLock({ createChannel: () => null })
-      )
+      vi.stubGlobal('BroadcastChannel', undefined)
+      const tab1 = createTestSubject()
+      const tab2 = createTestSubject()
 
       await tab1.controller.initialize()
       await tab2.controller.initialize()
@@ -367,7 +362,7 @@ describe('SpotifyController', () => {
       // Tab 1 logs out -> releases lock
       await tab1.controller.handleAuthChange(false)
       await Promise.resolve()
-      expect(env.heldLocks.has('test-spotify-lock')).toBe(false)
+      expect(lockEnv.heldLocks.has(SPOTIFY_PLAYER_LOCK_NAME)).toBe(false)
 
       // Tab 2 retries manually
       const acquired = await tab2.controller.retryTabLock()
