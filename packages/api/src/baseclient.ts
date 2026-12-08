@@ -26,7 +26,7 @@ export abstract class BaseClient {
     )
   }
 
-  protected async createError(response: Response): Promise<Error> {
+  protected createError(response: Response): Promise<Error> | Error {
     const detail = response.statusText || 'Unknown error'
     return new Error(
       `${this.constructor.name} request failed (${response.status}): ${detail}`
