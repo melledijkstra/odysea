@@ -5,8 +5,9 @@
   import SpotifyPanel from './SpotifyPanel.svelte'
   import { SpotifyController } from '@/controllers/SpotifyController'
   import { MPState } from '@/components/musicplayer/state.svelte'
+  import { authState } from '@/oauth2/auth.state.svelte'
   import { spotifyState } from './spotify.state.svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
 
   const controller = $state<SpotifyController>(new SpotifyController(MPState))
 
@@ -14,8 +15,49 @@
     const closePanel = () => {
       spotifyState.isPanelOpen = false
     }
+    const handleBeforeUnload = () => {
+      controller.destroy()
+    }
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        spotifyState.isPanelOpen &&
+        authState.providers.spotify.isAuthenticated
+      ) {
+        controller.syncState()
+      }
+    }
+
     window.addEventListener('app:close-panels', closePanel)
-    return () => window.removeEventListener('app:close-panels', closePanel)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    controller.initialize()
+
+    return () => {
+      window.removeEventListener('app:close-panels', closePanel)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      controller.destroy()
+    }
+  })
+
+  $effect(() => {
+    const isAuthenticated = authState.providers.spotify.isAuthenticated
+    untrack(() => {
+      controller.handleAuthChange(isAuthenticated)
+    })
+  })
+
+  $effect(() => {
+    const isOpen = spotifyState.isPanelOpen
+    untrack(() => {
+      if (isOpen) {
+        controller.onPanelOpen()
+      } else {
+        controller.onPanelClose()
+      }
+    })
   })
 </script>
 

@@ -85,12 +85,15 @@ describe('BaseClient', () => {
       expect(result).toEqual(mockData)
     })
 
-    it('should return undefined if response is not ok', async () => {
+    it('should throw if response is not ok', async () => {
       const client = new TestClient('https://api.example.com')
-      fetchSpy.mockResolvedValue(createMockResponse({ ok: false, status: 404 }))
+      fetchSpy.mockResolvedValue(
+        createMockResponse({ ok: false, status: 404, statusText: 'Not Found' })
+      )
 
-      const result = await client.request('/test')
-      expect(result).toBeUndefined()
+      await expect(client.request('/test')).rejects.toThrow(
+        'TestClient request failed (404): Not Found'
+      )
     })
 
     it('should return undefined if status is 204', async () => {
