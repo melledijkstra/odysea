@@ -143,8 +143,12 @@ export class BreathingState {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.type = 'sine'
-      const freq =
-        this.phase === 'inhale' ? 440 : this.phase === 'exhale' ? 330 : 520
+      let freq = 520
+      if (this.phase === 'inhale') {
+        freq = 440
+      } else if (this.phase === 'exhale') {
+        freq = 330
+      }
       osc.frequency.setValueAtTime(freq, ctx.currentTime)
       gain.gain.setValueAtTime(0.04, ctx.currentTime)
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5)

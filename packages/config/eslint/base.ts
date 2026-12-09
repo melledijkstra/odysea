@@ -38,4 +38,22 @@ export default defineConfig([
       'turbo/no-undeclared-env-vars': 'warn',
     },
   },
+  {
+    name: 'Odysea Code Quality Rules',
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+    },
+    rules: {
+      'no-nested-ternary': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'UnaryExpression[operator="void"][argument.type="CallExpression"]',
+          message:
+            'Call fire-and-forget async functions directly instead of prefixing with void.',
+        },
+      ],
+    },
+  },
 ])

@@ -59,8 +59,12 @@ export const convertApiPlaybackState = (
 ): PlaybackState => {
   const track = state.item
   const device = state.device
-  const repeatMode =
-    state.repeat_state === 'off' ? 0 : state.repeat_state === 'track' ? 1 : 2
+  let repeatMode: 0 | 1 | 2 = 2
+  if (state.repeat_state === 'off') {
+    repeatMode = 0
+  } else if (state.repeat_state === 'track') {
+    repeatMode = 1
+  }
 
   return {
     isPlaying: state.is_playing,
