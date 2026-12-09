@@ -8,7 +8,7 @@
 </script>
 
 <h1 class="text-xl mb-1">Modules Settings</h1>
-<p class="mb-4 text-gray-400">Enable or disable modules</p>
+<p class="mb-4 text-gray-600 dark:text-gray-400">Enable or disable modules</p>
 <div class="space-y-4">
   {#each MODULE_CONFIG as { id, title } (id)}
     <div
@@ -24,7 +24,7 @@
         />
         <span class="text-base">{title}</span>
       </p>
-      <p class="text-gray-400 text-sm">
+      <p class="text-gray-600 dark:text-gray-400 text-sm">
         {id}: {settingsStore.modules[id]} (default: {DEFAULT_SETTINGS.modules?.[
           id
         ]})

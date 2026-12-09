@@ -27,13 +27,13 @@
   <ScrollArea.Scrollbar
     {orientation}
     class={[
-      'bg-gray-100 data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out data-[state=visible]:fade-in flex w-1 touch-none select-none rounded-full transition-all duration-200',
-      'hover:bg-gray-200 hover:w-2',
+      'bg-gray-100 dark:bg-gray-800 data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out data-[state=visible]:fade-in flex w-1 touch-none select-none rounded-full transition-all duration-200',
+      'hover:bg-gray-200 dark:hover:bg-gray-700 hover:w-2',
       scrollbarClasses,
     ]}
   >
     <ScrollArea.Thumb
-      class={['bg-gray-500 flex-1 rounded-full', thumbClasses]}
+      class={['bg-gray-500 dark:bg-gray-400 flex-1 rounded-full', thumbClasses]}
     />
   </ScrollArea.Scrollbar>
 {/snippet}

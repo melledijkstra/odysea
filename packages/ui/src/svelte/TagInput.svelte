@@ -77,7 +77,7 @@
   <input
     {...props}
     type="text"
-    class="flex-1 bg-transparent border-none outline-none p-0 min-w-20 text-sm focus:ring-0 dark:text-white"
+    class="flex-1 bg-transparent border-none outline-none p-0 min-w-20 text-sm text-gray-900 focus:ring-0 dark:text-white"
     bind:value={inputValue}
     onkeydown={handleKeydown}
   />
