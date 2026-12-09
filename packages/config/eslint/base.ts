@@ -49,7 +49,7 @@ export default defineConfig([
         'error',
         {
           selector:
-            'UnaryExpression[operator="void"][argument.type="CallExpression"]',
+            'UnaryExpression[operator="void"][argument.type="CallExpression"], UnaryExpression[operator="void"][argument.type="ChainExpression"][argument.expression.type="CallExpression"]',
           message:
             'Call fire-and-forget async functions directly instead of prefixing with void.',
         },
