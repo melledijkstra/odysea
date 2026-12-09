@@ -15,9 +15,17 @@ export function createMockAuthClient() {
 }
 
 export function createMockSpotifyApiClient() {
+  const emptyPage = {
+    items: [],
+    total: 0,
+    limit: 20,
+    offset: 0,
+    next: null,
+    hasMore: false,
+  }
   const mock = {
-    getPlaylistItems: vi.fn().mockResolvedValue([]),
-    userPlaylists: vi.fn().mockResolvedValue([]),
+    getPlaylistItems: vi.fn().mockResolvedValue(emptyPage),
+    userPlaylists: vi.fn().mockResolvedValue(emptyPage),
     toggleRepeatMode: vi.fn().mockResolvedValue(undefined),
     availableDevices: vi.fn().mockResolvedValue([]),
     transferPlaybackDevice: vi.fn().mockResolvedValue(true),

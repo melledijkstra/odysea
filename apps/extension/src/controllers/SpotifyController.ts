@@ -3,7 +3,15 @@ import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
 import { SpotifyApiClient } from '@melledijkstra/api'
 import type { AuthClient } from '@melledijkstra/auth'
 import { authState } from '@/oauth2/auth.state.svelte'
-import type { Album, PlaybackState, Playlist, Track } from 'MusicPlayer'
+import type {
+  Album,
+  PageParams,
+  PaginatedResult,
+  PlayContext,
+  PlaybackState,
+  Playlist,
+  Track,
+} from 'MusicPlayer'
 import type { ILogger } from '@melledijkstra/toolbox'
 import {
   convertApiPlaybackState,
@@ -69,18 +77,22 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     return this.authClient
   }
 
-  async getPlaylistItems(playlist: Playlist): Promise<Track[]> {
-    const tracks = await this.apiClient.getPlaylistItems(playlist.id)
-    return tracks.map(convertSpotifyTrackToMPTrack)
+  async getPlaylistItems(
+    playlist: Playlist,
+    options?: PageParams
+  ): Promise<PaginatedResult<Track>> {
+    const page = await this.apiClient.getPlaylistItems(playlist.id, options)
+    return {
+      ...page,
+      items: page.items.map(convertSpotifyTrackToMPTrack),
+    }
   }
 
-  async getPlaylists(): Promise<Playlist[]> {
-    try {
-      const playlists = await this.apiClient.userPlaylists()
-      return playlists.map(convertSpotifyPlaylist)
-    } catch (error) {
-      this.logger.error('Failed to retrieve playlists', error)
-      return []
+  async getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>> {
+    const page = await this.apiClient.userPlaylists(options)
+    return {
+      ...page,
+      items: page.items.map(convertSpotifyPlaylist),
     }
   }
 
@@ -292,9 +304,16 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     }
   }
 
-  async playItem(mediaItem: Playlist | Album | Track) {
+  async playItem(mediaItem: Playlist | Album | Track, context?: PlayContext) {
     this.logger.log('Playing item:', mediaItem.title, mediaItem)
-    await this.apiClient.play(mediaItem.uri)
+    if (mediaItem.type === 'track' && context?.contextUri) {
+      await this.apiClient.play({
+        context_uri: context.contextUri,
+        offset: { uri: mediaItem.uri },
+      })
+    } else {
+      await this.apiClient.play(mediaItem.uri)
+    }
     if (!this.isPlayerActive) {
       this.state.playback.isPlaying = true
       this.state.playback.position_ms = 0
