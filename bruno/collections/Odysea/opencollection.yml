@@ -17,7 +17,7 @@ config:
 request:
   variables:
     - name: host
-      value: https://odysea.melledijkstra.deno.net
+      value: https://odysea-serverless.melle-dykstra.workers.dev
 bundled: false
 extensions:
   bruno:

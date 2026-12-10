@@ -1,5 +1,5 @@
 
-@host = odysea.melledijkstra.deno.net
+@host = odysea-serverless.melle-dykstra.workers.dev
 
 ### Odysea Serverless API
 GET https://{{host}}/
