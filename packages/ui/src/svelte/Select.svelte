@@ -29,8 +29,9 @@
   <label
     for={props?.id}
     class="mb-2 text-sm font-medium text-gray-900 dark:text-white"
-    >{label}</label
   >
+    {label}
+  </label>
 {/if}
 <select
   bind:value

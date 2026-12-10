@@ -59,9 +59,9 @@
     <Icon path={finalIcon} size={24} class={typeConfig.iconClass} />
     <div class="flex-1">
       {#if title}
-        <strong class="font-medium text-gray-900 dark:text-white"
-          >{title}</strong
-        >
+        <strong class="font-medium text-gray-900 dark:text-white">
+          {title}
+        </strong>
       {/if}
       {#if message}
         <p

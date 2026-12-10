@@ -39,8 +39,9 @@
             <span
               aria-hidden="true"
               class="text-xxs text-muted-foreground absolute left-5 top-4"
-              >W</span
             >
+              W
+            </span>
             <input
               type="number"
               class="h-input rounded-10px border-border-input bg-background text-foreground w-[119px] border pl-10 pr-2 text-base sm:text-sm"
@@ -52,8 +53,9 @@
             <span
               aria-hidden="true"
               class="text-xxs text-muted-foreground absolute left-5 top-4"
-              >H</span
             >
+              H
+            </span>
             <input
               type="number"
               class="h-input rounded-10px border-border-input bg-background text-foreground w-[119px] border pl-10 pr-2 text-base sm:text-sm"

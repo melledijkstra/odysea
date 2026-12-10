@@ -19,33 +19,33 @@
 <table class="min-w-full divide-y divide-gray-200 mt-4">
   <thead class="bg-gray-500">
     <tr>
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >ID</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Color</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Name</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Goal</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Step</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Unit</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Created At</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Updated At</th
-      >
-      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase"
-        >Actions</th
-      >
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        ID
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Color
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Name
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Goal
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Step
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Unit
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Created At
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Updated At
+      </th>
+      <th class="px-4 py-2 text-left text-xs font-medium text-white uppercase">
+        Actions
+      </th>
     </tr>
   </thead>
   <tbody class="bg-gray-600 divide-y divide-gray-200">
@@ -62,22 +62,28 @@
         <td class="px-4 py-2 text-sm">{habit.goal}</td>
         <td class="px-4 py-2 text-sm">{habit.step}</td>
         <td class="px-4 py-2 text-sm">{habit.unit}</td>
-        <td class="px-4 py-2 text-sm">{habit.createdAt.toLocaleDateString()}</td
-        >
-        <td class="px-4 py-2 text-sm">{habit.updatedAt.toLocaleDateString()}</td
-        >
+        <td class="px-4 py-2 text-sm">
+          {habit.createdAt.toLocaleDateString()}
+        </td>
+        <td class="px-4 py-2 text-sm">
+          {habit.updatedAt.toLocaleDateString()}
+        </td>
         <td class="px-4 py-2">
           <div class="flex items-center gap-2">
             <Button
               class="bg-blue-500 hover:bg-blue-600"
               onclick={() => {
                 Object.assign(newHabit, habit)
-              }}>Edit</Button
+              }}
             >
+              Edit
+            </Button>
             <Button
               class="bg-red-500 hover:bg-red-600"
-              onclick={() => habits.remove(habit.id)}>Delete</Button
+              onclick={() => habits.remove(habit.id)}
             >
+              Delete
+            </Button>
           </div>
         </td>
       </tr>

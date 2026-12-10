@@ -60,9 +60,9 @@
   {#snippet template()}
     <Tracker.Root>
       <Tracker.Metric>{`${weight} kg`}</Tracker.Metric>
-      <Tracker.IconTitle src={ScaleIcon} imgProps={{ class: 'size-4' }}
-        >Current weight</Tracker.IconTitle
-      >
+      <Tracker.IconTitle src={ScaleIcon} imgProps={{ class: 'size-4' }}>
+        Current weight
+      </Tracker.IconTitle>
       <Tracker.Actions>
         <!-- minus icon -->
         <Tracker.Action.Item

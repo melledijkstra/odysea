@@ -33,9 +33,9 @@
     <ContextMenu.Content {...contentProps} class="menu">
       <ContextMenu.Group class="flex flex-col gap-1">
         {#if heading}
-          <ContextMenu.GroupHeading class="menu-group-heading"
-            >{heading}</ContextMenu.GroupHeading
-          >
+          <ContextMenu.GroupHeading class="menu-group-heading">
+            {heading}
+          </ContextMenu.GroupHeading>
         {/if}
         {#each items as item (item.label)}
           <ContextMenu.Item

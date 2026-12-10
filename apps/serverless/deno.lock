@@ -26,7 +26,7 @@
     ],
     "packageJson": {
       "dependencies": [
-        "npm:@jsr/hono__hono@^4.13.12"
+        "npm:@jsr/hono__hono@^4.13.24"
       ]
     }
   }

@@ -39,7 +39,8 @@
     <span
       title={location}
       class="text-xs max-w-20 overflow-hidden text-ellipsis whitespace-nowrap"
-      >{location}</span
     >
+      {location}
+    </span>
   {/if}
 </div>

@@ -33,9 +33,9 @@
     <DropdownMenu.Content {...contentProps} class="menu">
       <DropdownMenu.Group class="flex flex-col gap-1">
         {#if heading}
-          <DropdownMenu.GroupHeading class="menu-group-heading"
-            >{heading}</DropdownMenu.GroupHeading
-          >
+          <DropdownMenu.GroupHeading class="menu-group-heading">
+            {heading}
+          </DropdownMenu.GroupHeading>
         {/if}
         {#each items as item (item.label)}
           <DropdownMenu.Item

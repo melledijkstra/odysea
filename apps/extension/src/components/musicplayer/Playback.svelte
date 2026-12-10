@@ -118,9 +118,9 @@
         alt={mediaItem?.title ?? 'Track cover'}
       />
       <div class="flex flex-col ml-2 justify-center overflow-hidden">
-        <strong class="truncate text-sm"
-          >{mediaItem?.title ?? 'No item playing'}</strong
-        >
+        <strong class="truncate text-sm">
+          {mediaItem?.title ?? 'No item playing'}
+        </strong>
         <p class="truncate text-xs">
           {mediaItem?.artist.name ?? '-'}
         </p>
@@ -182,8 +182,9 @@
     </div>
     <div class="flex flex-row justify-evenly">
       <!-- Time Indication (set specific width to avoid layout shift) -->
-      <span class="w-[5em] text-sm text-nowrap">{currentTime} / {duration}</span
-      >
+      <span class="w-[5em] text-sm text-nowrap">
+        {currentTime} / {duration}
+      </span>
       <!-- Volume Control -->
       <div class="flex flex-row items-center gap-2 w-[110px]">
         <Icon path={volumeIcon} size={20} />

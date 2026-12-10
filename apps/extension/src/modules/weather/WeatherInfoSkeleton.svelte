@@ -11,7 +11,9 @@
     <Spinner size={20} />
     <span class="text-base">?<sup>{temperatureSymbol}</sup></span>
   </div>
-  <span class="text-xs max-w-20 overflow-hidden text-ellipsis whitespace-nowrap"
-    >Loading...</span
+  <span
+    class="text-xs max-w-20 overflow-hidden text-ellipsis whitespace-nowrap"
   >
+    Loading...
+  </span>
 </div>

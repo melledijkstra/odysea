@@ -50,9 +50,9 @@
         }
       }}
     />
-    <span class="username-input inline-block invisible min-h-[1em]"
-      >{nameInput.replace(/ /g, '\u00A0')}</span
-    >
+    <span class="username-input inline-block invisible min-h-[1em]">
+      {nameInput.replace(/ /g, '\u00A0')}
+    </span>
   </span>
 {/snippet}
 
