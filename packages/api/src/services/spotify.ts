@@ -10,11 +10,47 @@ import { TokenBaseClient } from '../tokenbaseclient'
 
 const BASE_URL = 'https://api.spotify.com/v1'
 
+type SpotifyErrorBody = {
+  error?: { message?: string; reason?: string } | string
+}
+
+function formatSpotifyErrorDetail(
+  body: SpotifyErrorBody,
+  fallback: string
+): string {
+  const err = body?.error
+  if (typeof err === 'string' && err) {
+    return err
+  }
+  if (err && typeof err === 'object') {
+    if (err.message && err.reason) {
+      return `${err.message} (${err.reason})`
+    }
+    if (err.message) {
+      return err.message
+    }
+  }
+  return fallback
+}
+
 export class SpotifyApiClient extends TokenBaseClient {
   logger = new Logger('SpotifyApi')
 
   constructor(private readonly authClient: AuthClient) {
     super(BASE_URL, () => this.authClient.getAuthToken())
+  }
+
+  protected override async createError(response: Response): Promise<Error> {
+    let detail = response.statusText || 'Unknown error'
+    if (this.isJsonResponse(response)) {
+      try {
+        const body = (await response.json()) as SpotifyErrorBody
+        detail = formatSpotifyErrorDetail(body, detail)
+      } catch {
+        // Fallback to statusText if JSON parsing fails
+      }
+    }
+    return new Error(`Spotify API error (${response.status}): ${detail}`)
   }
 
   async getPlaylistItems(playlistId: string): Promise<Track[]> {
@@ -120,6 +156,9 @@ export class SpotifyApiClient extends TokenBaseClient {
     }
 
     if (Object.keys(body).length > 0) {
+      options.headers = {
+        'Content-Type': 'application/json',
+      }
       options.body = JSON.stringify(body)
     }
 

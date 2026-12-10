@@ -24,10 +24,10 @@
 
 {#if isLoading}
   <div class="flex justify-center p-4">
-    <Spinner class="text-gray-400" />
+    <Spinner class="text-gray-500 dark:text-gray-400" />
   </div>
 {:else if tasks.length === 0}
-  <div class="mt-3 text-center text-xs text-gray-400">
+  <div class="mt-3 text-center text-xs text-gray-500 dark:text-gray-400">
     ✨ Add a task to get started ✨
   </div>
 {:else}

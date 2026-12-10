@@ -54,25 +54,39 @@ export const convertSpotifyPlaylist = (
   type: 'playlist',
 })
 
+function isSpotifyTrack(item: ApiPlaybackState['item']): item is SpotifyTrack {
+  return (
+    item?.type === 'track' &&
+    'album' in item &&
+    item.album != null &&
+    'artists' in item &&
+    Array.isArray(item.artists)
+  )
+}
+
+function mapApiRepeatState(
+  repeatState: ApiPlaybackState['repeat_state']
+): number {
+  if (repeatState === 'track') return 1
+  if (repeatState === 'context') return 2
+  return 0
+}
+
 export const convertApiPlaybackState = (
   state: ApiPlaybackState
 ): PlaybackState => {
-  const track = state.item
   const device = state.device
-  let repeatMode: 0 | 1 | 2 = 2
-  if (state.repeat_state === 'off') {
-    repeatMode = 0
-  } else if (state.repeat_state === 'track') {
-    repeatMode = 1
-  }
+  const repeatMode = mapApiRepeatState(state.repeat_state)
 
   return {
     isPlaying: state.is_playing,
-    volume: device.volume_percent ?? 0,
-    position_ms: state.progress_ms,
+    volume: device?.volume_percent ?? 0,
+    position_ms: state.progress_ms ?? 0,
     shuffle: state.shuffle_state,
     repeatMode,
-    currentItem: convertSpotifyTrackToMPTrack(track),
+    currentItem: isSpotifyTrack(state.item)
+      ? convertSpotifyTrackToMPTrack(state.item)
+      : undefined,
   }
 }
 
@@ -80,10 +94,34 @@ export const convertPlayerState = (
   state: Spotify.PlaybackState,
   currentState?: PlaybackState
 ): PlaybackState => {
-  const currentTrack = state.track_window.current_track
+  const currentTrack = state.track_window?.current_track
+  if (currentTrack?.type !== 'track') {
+    return {
+      isPlaying: !state.paused,
+      position_ms: state.position ?? 0,
+      volume: currentState?.volume ?? 0,
+      shuffle: state.shuffle ?? currentState?.shuffle ?? false,
+      repeatMode: state.repeat_mode ?? currentState?.repeatMode ?? 0,
+      currentItem: undefined,
+    }
+  }
+
   const album = currentTrack.album
-  const artists = currentTrack.artists
-  const mainArtist = artists[0]
+  const mainArtist = currentTrack.artists?.[0]
+  const artist: Artist = mainArtist
+    ? {
+        id: mainArtist.uri,
+        uri: mainArtist.uri,
+        name: mainArtist.name,
+        type: 'artist',
+      }
+    : {
+        id: '',
+        uri: '',
+        name: '',
+        type: 'artist',
+      }
+
   return {
     isPlaying: !state.paused,
     position_ms: state.position,
@@ -95,23 +133,13 @@ export const convertPlayerState = (
       uri: currentTrack.uri,
       title: currentTrack.name,
       duration_ms: currentTrack.duration_ms,
-      artist: {
-        id: mainArtist.uri,
-        uri: mainArtist.uri,
-        name: mainArtist.name,
-        type: 'artist',
-      },
+      artist,
       album: {
         id: album.uri,
         uri: album.uri,
         title: album.name,
-        artist: {
-          id: mainArtist.uri,
-          uri: mainArtist.uri,
-          name: mainArtist.name,
-          type: 'artist',
-        },
-        coverArtUrl: album.images[0]?.url,
+        artist,
+        coverArtUrl: album.images?.[0]?.url,
         type: 'album',
       },
       type: 'track',

@@ -30,7 +30,7 @@
 
 <ContextMenu items={menuItems} {open}>
   <div
-    class="relative flex items-center gap-1 text-sm text-white hover:bg-gray-800 focus-within:bg-gray-800 group/task rounded-md p-1"
+    class="relative flex items-center gap-1 text-sm text-gray-900 hover:bg-gray-200/70 focus-within:bg-gray-200/70 dark:text-white dark:hover:bg-gray-800 dark:focus-within:bg-gray-800 group/task rounded-md p-1"
   >
     <input
       type="checkbox"
@@ -44,7 +44,7 @@
     {#if editMode}
       <input
         {@attach (node) => node.focus()}
-        class="flex-1 bg-transparent border-b text-white"
+        class="flex-1 bg-transparent border-b border-gray-400 text-gray-900 dark:border-gray-600 dark:text-white"
         title="Press Enter to save, Escape to cancel"
         aria-label="Edit task title"
         bind:value={editingTitle}
@@ -73,7 +73,7 @@
         href={task.webViewLink}
         target="_blank"
         rel="noopener noreferrer"
-        class="text-gray-400 hover:text-white ml-auto opacity-0 group-hover/task:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden rounded-sm p-1 transition-opacity"
+        class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white ml-auto opacity-0 group-hover/task:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden rounded-sm p-1 transition-opacity"
         title="Open link"
       >
         <Icon path={mdiOpenInNew} size={16} />
@@ -83,7 +83,7 @@
       items={menuItems}
       triggerProps={{
         class:
-          'text-gray-400 hover:text-white bg-gray-800 rounded-full ml-auto p-1 opacity-0 group-hover/task:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden transition-opacity',
+          'text-gray-500 hover:text-gray-900 bg-gray-200/80 dark:text-gray-400 dark:hover:text-white dark:bg-gray-800 rounded-full ml-auto p-1 opacity-0 group-hover/task:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden transition-opacity',
         title: 'Task options',
         'aria-label': `Task options for ${task.title}`,
       }}

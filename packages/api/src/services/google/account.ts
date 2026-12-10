@@ -14,6 +14,6 @@ export class GoogleAccountApiClient extends TokenBaseClient {
   }
 
   async fetchAccountInfo(): Promise<Account | undefined> {
-    return this.request<Account>('/oauth2/v3/userinfo')
+    return this.safeRequest<Account>('/oauth2/v3/userinfo')
   }
 }

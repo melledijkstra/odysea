@@ -158,7 +158,7 @@
               title={scope.scopes.join(', ')}
               disabled={isAuthenticating}
               class={[
-                'size-10 p-1 rounded transition-colors hover:bg-gray-200/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center',
+                'size-10 p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-gray-200/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center',
               ]}
               onclick={() =>
                 !hasScopes && authenticateScope(scopeKey, scope.scopes)}

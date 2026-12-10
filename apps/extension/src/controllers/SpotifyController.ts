@@ -1,35 +1,65 @@
 import { Logger } from '@/logger'
 import { spotifyState } from '@/modules/spotify/spotify.state.svelte'
+import { SpotifyApiClient } from '@melledijkstra/api'
 import type { AuthClient } from '@melledijkstra/auth'
 import { authState } from '@/oauth2/auth.state.svelte'
 import type { Album, PlaybackState, Playlist, Track } from 'MusicPlayer'
 import type { ILogger } from '@melledijkstra/toolbox'
-import { convertPlayerState } from '@/transforms/spotify'
+import {
+  convertApiPlaybackState,
+  convertPlayerState,
+  convertSpotifyPlaylist,
+  convertSpotifyTrackToMPTrack,
+} from '@/transforms/spotify'
 import { BaseMusicController } from './BaseMusicController'
 import { SpotifyPlayerService } from '@/services/SpotifyPlayerService'
-import { SpotifyApiService } from '@/services/SpotifyApiService'
+
+export const RECONCILE_DELAY_MS = 400
+export const POLL_INTERVAL_MS = 5000
+
+export interface SpotifyControllerDeps {
+  authClient?: AuthClient
+  apiClient?: SpotifyApiClient
+  playerService?: SpotifyPlayerService
+}
+
+function normalizeRepeatMode(repeatMode: string | number): number {
+  if (repeatMode === 1 || repeatMode === 'track') return 1
+  if (repeatMode === 2 || repeatMode === 'context') return 2
+  return 0
+}
 
 export class SpotifyController extends BaseMusicController implements ILogger {
   logger: Logger = new Logger('SpotifyController')
 
-  protected authClient: AuthClient = authState.clients.spotify
+  protected authClient: AuthClient
   protected playerService: SpotifyPlayerService
-  protected apiService: SpotifyApiService
+  protected apiClient: SpotifyApiClient
 
   private initialized: boolean = false
   public isPlayerActive: boolean = false
   private currentAuthState: boolean = false
+  private stateVersion: number = 0
+  private syncTimer?: ReturnType<typeof setTimeout>
+  private pollTimer?: ReturnType<typeof setInterval>
 
-  constructor(state: { playback: PlaybackState }) {
+  constructor(
+    state: { playback: PlaybackState },
+    deps: SpotifyControllerDeps = {}
+  ) {
     super(state)
-    this.apiService = new SpotifyApiService(this.authClient)
-    this.playerService = new SpotifyPlayerService(
-      this.authClient,
-      this.state.playback.volume
-    )
+    this.authClient = deps.authClient ?? authState.clients.spotify
+    this.apiClient = deps.apiClient ?? new SpotifyApiClient(this.authClient)
+    this.playerService =
+      deps.playerService ??
+      new SpotifyPlayerService(this.authClient, this.state.playback.volume)
 
     this.playerService.setCallbacks({
-      onStateChanged: (state) => this.playerStateChanged(state),
+      onStateChanged: (playerState) => {
+        this.playerStateChanged(playerState).catch((err) => {
+          this.logger.warn('Failed to handle player state change:', err)
+        })
+      },
       onReady: (deviceId) => this.handlePlayerReady(deviceId),
       onNotReady: () => this.handlePlayerNotReady(),
     })
@@ -40,16 +70,27 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   }
 
   async getPlaylistItems(playlist: Playlist): Promise<Track[]> {
-    return this.apiService.getPlaylistItems(playlist.id)
+    const tracks = await this.apiClient.getPlaylistItems(playlist.id)
+    return tracks.map(convertSpotifyTrackToMPTrack)
   }
 
   async getPlaylists(): Promise<Playlist[]> {
-    return this.apiService.getPlaylists()
+    try {
+      const playlists = await this.apiClient.userPlaylists()
+      return playlists.map(convertSpotifyPlaylist)
+    } catch (error) {
+      this.logger.error('Failed to retrieve playlists', error)
+      return []
+    }
   }
 
   async switchRepeatMode(repeatMode: string | number): Promise<void> {
-    await this.apiService.toggleRepeatMode(repeatMode)
-    await this.syncState()
+    const normalizedMode = normalizeRepeatMode(repeatMode)
+    await this.apiClient.toggleRepeatMode(repeatMode)
+    this.state.playback.repeatMode = normalizedMode
+    if (!this.isPlayerActive) {
+      this.scheduleSync()
+    }
   }
 
   async initialize() {
@@ -62,7 +103,15 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.currentAuthState = await this.authClient.isAuthenticated()
 
     if (this.currentAuthState) {
-      await this.playerService.initialize()
+      try {
+        await this.playerService.initialize()
+      } catch (err) {
+        this.logger.error('Failed to initialize Spotify player:', err)
+      }
+      if (spotifyState.isPanelOpen) {
+        await this.syncState()
+      }
+      this.updatePolling()
     }
   }
 
@@ -82,21 +131,104 @@ export class SpotifyController extends BaseMusicController implements ILogger {
           )
         }
       }
+      if (spotifyState.isPanelOpen) {
+        await this.syncState()
+      }
+      this.updatePolling()
     } else {
+      this.stateVersion++
       this.isPlayerActive = false
+      this.cancelScheduledSync()
+      this.stopPolling()
+      this.stopPlaybackLoop()
       this.playerService.disconnect()
       delete spotifyState.deviceId
       spotifyState.devices = []
     }
   }
 
+  onPanelOpen() {
+    if (this.currentAuthState) {
+      this.triggerSyncState()
+    }
+    this.updatePolling()
+  }
+
+  onPanelClose() {
+    this.updatePolling()
+  }
+
   destroy() {
     super.destroy()
+    this.stateVersion++
+    this.cancelScheduledSync()
+    this.stopPolling()
     this.playerService.disconnect()
+    this.isPlayerActive = false
+    this.initialized = false
+  }
+
+  private triggerSyncState() {
+    this.syncState().catch((err) => {
+      this.logger.warn('Failed to sync Spotify state', err)
+    })
+  }
+
+  private syncPlaybackLoop() {
+    if (this.state.playback.isPlaying) {
+      this.setupPlaybackLoop(this.state.playback.position_ms)
+    } else {
+      this.stopPlaybackLoop()
+    }
+  }
+
+  private scheduleSync(delayMs: number = RECONCILE_DELAY_MS) {
+    this.cancelScheduledSync()
+    this.syncTimer = setTimeout(() => {
+      this.syncTimer = undefined
+      this.triggerSyncState()
+    }, delayMs)
+  }
+
+  private cancelScheduledSync() {
+    if (this.syncTimer !== undefined) {
+      clearTimeout(this.syncTimer)
+      this.syncTimer = undefined
+    }
+  }
+
+  private updatePolling() {
+    const shouldPoll =
+      spotifyState.isPanelOpen && this.currentAuthState && !this.isPlayerActive
+    if (shouldPoll && this.pollTimer === undefined) {
+      this.pollTimer = setInterval(() => {
+        this.triggerSyncState()
+      }, POLL_INTERVAL_MS)
+    } else if (!shouldPoll && this.pollTimer !== undefined) {
+      this.stopPolling()
+    }
+  }
+
+  private stopPolling() {
+    if (this.pollTimer !== undefined) {
+      clearInterval(this.pollTimer)
+      this.pollTimer = undefined
+    }
+  }
+
+  private async syncPlayerVolume(): Promise<void> {
+    try {
+      const volume = await this.playerService.getVolume()
+      if (typeof volume === 'number') {
+        this.state.playback.volume = Math.round(volume * 100)
+      }
+    } catch (err) {
+      this.logger.warn('Failed to sync Spotify SDK volume:', err)
+    }
   }
 
   private async retrieveDevices(): Promise<void> {
-    const availableDevices = await this.apiService.availableDevices()
+    const availableDevices = await this.apiClient.availableDevices()
     if (availableDevices?.length) {
       spotifyState.devices = availableDevices
     }
@@ -104,6 +236,9 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
   private handlePlayerReady(deviceId: string) {
     spotifyState.deviceId = deviceId
+    this.syncPlayerVolume().catch((err) => {
+      this.logger.warn('Failed to sync Spotify SDK volume:', err)
+    })
     this.retrieveDevices().catch((err) => {
       this.logger.error('Failed to retrieve Spotify devices:', err)
     })
@@ -112,35 +247,44 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   private handlePlayerNotReady() {
     delete spotifyState.deviceId
     this.isPlayerActive = false
+    this.updatePolling()
   }
 
   async playerStateChanged(state: Spotify.PlaybackState | null) {
+    this.stateVersion++
     if (!state) {
       this.isPlayerActive = false
+      this.updatePolling()
       return
     }
+
+    const wasActive = this.isPlayerActive
+    this.isPlayerActive = true
+    this.updatePolling()
 
     this.logger.log('playerStateChanged: Playback state changed', state)
     this.state.playback = convertPlayerState(state, this.state.playback)
 
-    if (state.paused) {
-      this.cancelPlaybackLoop?.()
-    } else {
-      this.setupPlaybackLoop(state.position)
+    if (!wasActive) {
+      await this.syncPlayerVolume()
     }
+
+    this.syncPlaybackLoop()
   }
 
   async activateDevice(deviceIdToActivate: string) {
     const result =
-      await this.apiService.transferPlaybackDevice(deviceIdToActivate)
+      await this.apiClient.transferPlaybackDevice(deviceIdToActivate)
     if (result) {
       this.logger.log(`Playback device transferred to ${deviceIdToActivate}`)
       if (spotifyState.deviceId === deviceIdToActivate) {
         this.isPlayerActive = true
+        await this.syncPlayerVolume()
       } else {
         this.isPlayerActive = false
-        await this.syncState()
+        this.scheduleSync()
       }
+      this.updatePolling()
       spotifyState.devices = spotifyState.devices.map((device) => ({
         ...device,
         is_active: device.id === deviceIdToActivate,
@@ -150,7 +294,16 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
   async playItem(mediaItem: Playlist | Album | Track) {
     this.logger.log('Playing item:', mediaItem.title, mediaItem)
-    await this.apiService.play(mediaItem.uri)
+    await this.apiClient.play(mediaItem.uri)
+    if (!this.isPlayerActive) {
+      this.state.playback.isPlaying = true
+      this.state.playback.position_ms = 0
+      if (mediaItem.type === 'track') {
+        this.state.playback.currentItem = mediaItem
+        this.setupPlaybackLoop(0)
+      }
+      this.scheduleSync()
+    }
   }
 
   async play() {
@@ -160,7 +313,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.resume()
     } else {
-      await this.apiService.play()
+      await this.apiClient.play()
     }
     await super.play()
   }
@@ -170,7 +323,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.pause()
     } else {
-      await this.apiService.pause()
+      await this.apiClient.pause()
     }
     await super.pause()
   }
@@ -179,8 +332,9 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.nextTrack()
     } else {
-      await this.apiService.nextTrack()
-      await this.syncState()
+      await this.apiClient.nextTrack()
+      this.state.playback.position_ms = 0
+      this.scheduleSync()
     }
   }
 
@@ -188,8 +342,9 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.previousTrack()
     } else {
-      await this.apiService.previousTrack()
-      await this.syncState()
+      await this.apiClient.previousTrack()
+      this.state.playback.position_ms = 0
+      this.scheduleSync()
     }
   }
 
@@ -198,7 +353,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.setVolume(volume)
     } else {
-      await this.apiService.setVolume(volume)
+      await this.apiClient.setVolume(volume)
     }
     await super.setVolume(volume)
   }
@@ -208,7 +363,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.seek(position)
     } else {
-      await this.apiService.seek(position)
+      await this.apiClient.seek(position)
       // manually update state since we won't get a state change event
       this.state.playback.position_ms = position
       this.setupPlaybackLoop()
@@ -217,9 +372,8 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   }
 
   trackEnded(): void {
-    this.getPlaybackState().catch((err) => {
-      this.logger.warn('Failed to retrieve playback state on track end:', err)
-    })
+    this.stopPlaybackLoop()
+    this.scheduleSync()
   }
 
   async getPlaybackState(): Promise<PlaybackState> {
@@ -231,33 +385,79 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       if (playbackState) {
         return convertPlayerState(playbackState, this.state.playback)
       }
+      this.isPlayerActive = false
     }
 
     this.logger.log(
       'User is not playing music through the Web SDK, trying to retrieve from Web API'
     )
-    const playbackState = await this.apiService.getPlaybackState()
-    if (playbackState) {
+    const apiState = await this.apiClient.getPlaybackState()
+    if (apiState) {
+      const playbackState = convertApiPlaybackState(apiState)
       this.logger.log('Playback state retrieved from Web API', playbackState)
       return playbackState
-    } else {
-      throw new Error('No playback state available from Web API')
     }
+
+    throw new Error('No playback state available from Web API')
   }
 
   async syncState() {
     this.logger.log('Syncing Spotify state')
+    const syncVersion = ++this.stateVersion
     try {
-      const playbackState = await this.getPlaybackState()
-      this.state.playback = playbackState
-      if (playbackState.isPlaying) {
-        this.setupPlaybackLoop()
-      } else {
-        this.cancelPlaybackLoop?.()
+      const handledByPlayer =
+        this.isPlayerActive && this.playerService.hasPlayer()
+          ? await this.syncFromPlayer(syncVersion)
+          : false
+      if (!handledByPlayer) {
+        await this.syncFromApi(syncVersion)
       }
+      this.updatePolling()
     } catch (error) {
       this.logger.warn('Failed to sync Spotify state', error)
     }
+  }
+
+  private async syncFromPlayer(syncVersion: number): Promise<boolean> {
+    const sdkState = await this.playerService.getCurrentState()
+    if (syncVersion !== this.stateVersion) {
+      return true
+    }
+
+    if (!sdkState) {
+      this.isPlayerActive = false
+      return false
+    }
+
+    this.state.playback = convertPlayerState(sdkState, this.state.playback)
+    this.syncPlaybackLoop()
+    return true
+  }
+
+  private async syncFromApi(syncVersion: number): Promise<void> {
+    const apiState = await this.apiClient.getPlaybackState()
+    if (syncVersion !== this.stateVersion) {
+      return
+    }
+
+    if (!apiState) {
+      this.isPlayerActive = false
+      this.state.playback.isPlaying = false
+      this.stopPlaybackLoop()
+      return
+    }
+
+    const localActive = Boolean(
+      spotifyState.deviceId && apiState.device?.id === spotifyState.deviceId
+    )
+    const wasActive = this.isPlayerActive
+    this.isPlayerActive = localActive
+    this.state.playback = convertApiPlaybackState(apiState)
+
+    if (localActive && !wasActive) {
+      await this.syncPlayerVolume()
+    }
+    this.syncPlaybackLoop()
   }
 
   async toggleShuffle(forceState?: boolean): Promise<void> {
@@ -266,7 +466,10 @@ export class SpotifyController extends BaseMusicController implements ILogger {
         ? forceState
         : !this.state.playback.shuffle
     this.logger.log('Toggling shuffle mode', { newState })
-    await this.apiService.toggleShuffle(newState)
-    await this.syncState()
+    await this.apiClient.toggleShuffle(newState)
+    this.state.playback.shuffle = newState
+    if (!this.isPlayerActive) {
+      this.scheduleSync()
+    }
   }
 }
