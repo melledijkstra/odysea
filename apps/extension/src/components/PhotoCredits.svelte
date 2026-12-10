@@ -50,21 +50,21 @@
 
   const unsplashHomeUrl = withUtm('https://unsplash.com')
 
-  const triggerTitle = $derived(
-    photo?.location && photo.photographer
-      ? `${photo.location} by ${photo.photographer}`
-      : photo?.photographer
-        ? `Photo by ${photo.photographer}`
-        : photo?.location || 'Daily photo on Unsplash'
-  )
+  const triggerTitle = $derived.by(() => {
+    if (photo?.location && photo.photographer) {
+      return `${photo.location} by ${photo.photographer}`
+    }
+    if (photo?.photographer) {
+      return `Photo by ${photo.photographer}`
+    }
+    return photo?.location || 'Daily photo on Unsplash'
+  })
 
-  const headerIcon = $derived(
-    photo?.location
-      ? mdiMapMarkerOutline
-      : photo?.description
-        ? mdiImageOutline
-        : null
-  )
+  const headerIcon = $derived.by(() => {
+    if (photo?.location) return mdiMapMarkerOutline
+    if (photo?.description) return mdiImageOutline
+    return null
+  })
 
   async function refreshBackground() {
     if (isRefreshing) return
