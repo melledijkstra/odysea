@@ -58,9 +58,11 @@
 </script>
 
 <PopPanel panelProps={{ size: 'small', class: 'flex flex-col h-[300px]' }}>
-  <div class="flex items-center gap-2 mb-2 border-b border-gray-200/20 pb-2">
+  <div
+    class="flex items-center gap-2 mb-2 border-b border-gray-300 dark:border-gray-200/20 pb-2"
+  >
     <button
-      class="p-1 rounded transition-colors hover:bg-gray-200/20"
+      class="p-1 rounded transition-colors hover:bg-gray-200/70 dark:hover:bg-gray-200/20"
       class:opacity-50={activeProvider !== 'google'}
       onclick={() => (activeProvider = 'google')}
       title="Switch to Google Tasks"
@@ -69,7 +71,7 @@
       <img src="icons/google-tasks.svg" class="size-5" alt="Google Tasks" />
     </button>
     <button
-      class="p-1 rounded transition-colors hover:bg-gray-200/20 text-black dark:text-white"
+      class="p-1 rounded transition-colors hover:bg-gray-200/70 dark:hover:bg-gray-200/20 text-black dark:text-white"
       class:opacity-50={activeProvider !== 'github'}
       onclick={() => (activeProvider = 'github')}
       title="Switch to GitHub Issues"
@@ -84,7 +86,7 @@
   </div>
 
   {#if isInitializing}
-    <p class="text-sm text-gray-400">Loading...</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
   {:else if providerState.isAuthenticated && authState.hasScopes(activeProvider, requiredScopes)}
     <TasksPanelContent
       controller={activeController}

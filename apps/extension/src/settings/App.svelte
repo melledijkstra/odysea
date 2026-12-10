@@ -9,10 +9,10 @@
   })()
 </script>
 
-<div class="bg-black min-h-screen text-white">
+<div class="bg-white text-gray-900 dark:bg-black dark:text-white min-h-screen">
   <div class="container mx-auto p-5">
     <h1 class="text-4xl my-4 font-bold">Homepage Settings</h1>
-    <hr />
+    <hr class="border-gray-200 dark:border-gray-800" />
     {#await initPromise}
       <p class="text-lg mt-5">Loading settings...</p>
     {:then}
