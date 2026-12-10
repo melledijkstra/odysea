@@ -18,7 +18,6 @@
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",
     "@playwright/test": "^1.65.2",
-    "@storybook/addon-svelte-csf": "catalog:",
     "@storybook/svelte": "catalog:",
     "@storybook/svelte-vite": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",

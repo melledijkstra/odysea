@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import DotCalendar from '@/svelte/DotCalendar.svelte'
 
   // Seeded PRNG (mulberry32) so the story looks organically random like a GitHub

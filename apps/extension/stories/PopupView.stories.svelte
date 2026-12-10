@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import PopupView from '@/components/PopupView.svelte'
   import {
     BREAK_POMODORO_STATE,

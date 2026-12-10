@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import NotesPanelContent from '@/modules/notes/NotesPanelContent.svelte'
   import { MANY_SAMPLE_NOTES, SAMPLE_NOTES } from '@/fixtures/notes'
   import { Panel } from '@melledijkstra/ui/svelte'

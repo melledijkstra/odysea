@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import Welcome from '@/components/Welcome.svelte'
   import type { User } from '@/app-state.svelte'
 

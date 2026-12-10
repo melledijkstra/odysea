@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const config: StorybookConfig = {
   stories: ['../stories/**/*.stories.@(ts|svelte|mdx)'],
-  addons: ['@storybook/addon-svelte-csf'],
+  addons: [],
   framework: '@storybook/svelte-vite',
   async viteFinal(config) {
     config.resolve = config.resolve || {}

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte'
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import { Tracker } from '@/svelte/tracker'
   import type { ClassValue } from 'svelte/elements'
   import DinoIcon from '../icons/dino.svg'

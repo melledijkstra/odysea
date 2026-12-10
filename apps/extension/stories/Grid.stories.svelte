@@ -9,7 +9,7 @@
     mdiSpotify,
     mdiWifi,
   } from '@mdi/js'
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
 
   type Args = {
     items: number

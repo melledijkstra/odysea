@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import PopPanel from '@/svelte/PopPanel.svelte'
   import { Popover } from 'bits-ui'
   import IconButton from '@/svelte/IconButton.svelte'
