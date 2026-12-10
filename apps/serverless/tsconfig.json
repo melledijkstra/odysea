@@ -1,0 +1,9 @@
+{
+  "extends": "@melledijkstra/config/tsconfig/base.json",
+  "compilerOptions": {
+    "noUnusedLocals": true,
+    "strictNullChecks": true
+  },
+  "include": ["."],
+  "exclude": ["node_modules", ".turbo", ".wrangler"]
+}

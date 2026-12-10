@@ -1,18 +1,42 @@
-# Deno Serverless Development
+# Cloudflare Workers Serverless Development
 
-## Prerequisites
-
-Before you start, ensure you have the following tools installed:
-
-- Deno: https://docs.deno.com/runtime/getting_started/installation/
-
-## Installation
-
-`pnpm install` (to install Deno)
-`deno install` (to install dependencies of Deno)
+Serverless API proxy for the Odysea ecosystem, running on Cloudflare Workers with [Hono](https://hono.dev/) and [Wrangler](https://developers.cloudflare.com/workers/wrangler/).
 
 ## Development
 
-! Check if you have .env file with correct values !
+1. Copy `.env.example` to `.dev.vars` and fill in `UNSPLASH_API_KEY`:
+   ```sh
+   cp .env.example .dev.vars
+   ```
+2. Start the local Workers dev server:
+   ```sh
+   pnpm --filter @odysea/serverless dev
+   ```
 
-`pnpm dev`
+## Testing, Linting & Typechecking
+
+```sh
+pnpm --filter @odysea/serverless test
+pnpm --filter @odysea/serverless lint
+pnpm --filter @odysea/serverless typecheck
+```
+
+## Deployment
+
+### Manual
+
+Set the production secret (first-time setup):
+
+```sh
+pnpm --filter @odysea/serverless exec wrangler secret put UNSPLASH_API_KEY
+```
+
+Deploy the Worker:
+
+```sh
+pnpm --filter @odysea/serverless deploy
+```
+
+### Automatic (GitHub Actions)
+
+Merges to `main` touching `apps/serverless/**` automatically deploy via [.github/workflows/deploy-serverless.yml](../../.github/workflows/deploy-serverless.yml). Configure `CLOUDFLARE_API_TOKEN` in GitHub repository secrets.
