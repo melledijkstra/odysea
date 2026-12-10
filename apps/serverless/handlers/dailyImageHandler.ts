@@ -1,9 +1,10 @@
-import { Context } from 'hono'
+import type { Context } from 'hono'
 import {
   ALLOWED_QUERY_PARAMS,
   EXTENSION_ID,
   UNSPLASH_URL,
 } from '../constants.ts'
+import type { Env } from '../types.ts'
 
 const REDACTED_TOKEN = 'REDACTED'
 
@@ -26,7 +27,9 @@ function createRedactedUrl(url: URL): string {
   return safeUrl.toString()
 }
 
-export async function dailyImageHandler(context: Context): Promise<Response> {
+export async function dailyImageHandler(
+  context: Context<{ Bindings: Env }>
+): Promise<Response> {
   const extensionId = context.req.header('x-extension-id') ?? ''
 
   if (extensionId !== EXTENSION_ID) {
@@ -39,7 +42,7 @@ export async function dailyImageHandler(context: Context): Promise<Response> {
     )
   }
 
-  const unsplashApiKey = Deno.env.get('UNSPLASH_API_KEY')
+  const unsplashApiKey = context.env?.UNSPLASH_API_KEY
   if (!unsplashApiKey) {
     return context.json(
       {

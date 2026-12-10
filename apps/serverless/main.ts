@@ -1,11 +1,11 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { showRoutes } from 'hono/dev'
 import { dailyImageHandler } from './handlers/dailyImageHandler.ts'
 import { ALLOWED_ORIGIN } from './constants.ts'
+import type { Env } from './types.ts'
 
-export function createApp(): Hono {
-  const app = new Hono()
+export function createApp(): Hono<{ Bindings: Env }> {
+  const app = new Hono<{ Bindings: Env }>()
 
   app.use(
     '*',
@@ -26,7 +26,4 @@ export function createApp(): Hono {
 
 export const app = createApp()
 
-if (import.meta.main) {
-  showRoutes(app)
-  Deno.serve(app.fetch)
-}
+export default app

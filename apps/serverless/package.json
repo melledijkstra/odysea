@@ -6,20 +6,26 @@
   "private": true,
   "main": "main.ts",
   "scripts": {
-    "dev": "deno run --allow-net --allow-env --watch --env-file main.ts",
-    "start": "deno run --allow-net --allow-env --env-file main.ts",
-    "lint": "deno lint",
-    "typecheck": "deno check main.ts main_test.ts",
-    "test": "deno test --allow-env",
-    "test:watch": "deno test --allow-env --watch"
+    "dev": "wrangler dev",
+    "start": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "keywords": [
     "serverless",
-    "deno",
-    "cloud"
+    "cloudflare-workers",
+    "hono"
   ],
   "dependencies": {
-    "deno": "catalog:",
-    "hono": "jsr:@hono/hono@^4.13.24"
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "@melledijkstra/config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
   }
 }
