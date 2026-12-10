@@ -50,8 +50,10 @@
   <label
     for={props?.id}
     class="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
-    {...labelProps}>{label}</label
+    {...labelProps}
   >
+    {label}
+  </label>
 {/if}
 <div
   class={[

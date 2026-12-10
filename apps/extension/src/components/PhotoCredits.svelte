@@ -179,9 +179,9 @@
               'font-medium text-white'
             )}
           {:else}
-            <span class="font-medium text-white"
-              >{photo?.photographer || 'Unknown'}</span
-            >
+            <span class="font-medium text-white">
+              {photo?.photographer || 'Unknown'}
+            </span>
           {/if}
           <span>on</span>
           {@render externalLink(
@@ -212,14 +212,14 @@
           />
           <div class="flex flex-col min-w-0">
             {#if photo.camera}
-              <span class="font-medium text-white/90 truncate"
-                >{photo.camera}</span
-              >
+              <span class="font-medium text-white/90 truncate">
+                {photo.camera}
+              </span>
             {/if}
             {#if photo.exif}
-              <span class="text-white/60 text-[11px] font-mono tracking-tight"
-                >{photo.exif}</span
-              >
+              <span class="text-white/60 text-[11px] font-mono tracking-tight">
+                {photo.exif}
+              </span>
             {/if}
           </div>
         </div>

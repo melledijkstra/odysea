@@ -112,9 +112,9 @@
             size={24}
             class="mb-2 text-primary group-hover:scale-110 transition-transform"
           />
-          <span class="text-xs font-medium dark:text-white text-black"
-            >Date Countdown</span
-          >
+          <span class="text-xs font-medium dark:text-white text-black">
+            Date Countdown
+          </span>
         </button>
         <button
           onclick={() => showForm('worldclock')}
@@ -125,9 +125,9 @@
             size={24}
             class="mb-2 text-primary group-hover:scale-110 transition-transform"
           />
-          <span class="text-xs font-medium dark:text-white text-black"
-            >World Clock</span
-          >
+          <span class="text-xs font-medium dark:text-white text-black">
+            World Clock
+          </span>
         </button>
         <button
           onclick={() => showForm('counter')}
@@ -138,9 +138,9 @@
             size={24}
             class="mb-2 text-primary group-hover:scale-110 transition-transform"
           />
-          <span class="text-xs font-medium dark:text-white text-black"
-            >Counter</span
-          >
+          <span class="text-xs font-medium dark:text-white text-black">
+            Counter
+          </span>
         </button>
         <button
           onclick={toggleSleepTracker}
@@ -154,9 +154,9 @@
             size={24}
             class="mb-2 text-primary group-hover:scale-110 transition-transform"
           />
-          <span class="text-xs font-medium dark:text-white text-black"
-            >Sleep</span
-          >
+          <span class="text-xs font-medium dark:text-white text-black">
+            Sleep
+          </span>
         </button>
         <button
           onclick={toggleGmailTracker}
@@ -170,9 +170,9 @@
             alt="Gmail"
             class="w-6 h-6 mb-2 group-hover:scale-110 transition-transform"
           />
-          <span class="text-xs font-medium dark:text-white text-black"
-            >Gmail</span
-          >
+          <span class="text-xs font-medium dark:text-white text-black">
+            Gmail
+          </span>
         </button>
       </div>
 

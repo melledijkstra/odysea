@@ -93,12 +93,14 @@
     <button
       onclick={pState.isRunning ? stop : start}
       class="text-white px-3 py-1 bg-gray-500 hover:bg-gray-400 rounded-lg"
-      >{pState.isRunning ? 'Stop' : 'Start'}</button
     >
+      {pState.isRunning ? 'Stop' : 'Start'}
+    </button>
     <button
       onclick={switchMode}
       class="text-white px-3 py-1 bg-gray-500 hover:bg-gray-400 rounded-lg"
-      >{pState.mode === 'work' ? 'Break' : 'Work'}</button
     >
+      {pState.mode === 'work' ? 'Break' : 'Work'}
+    </button>
   </div>
 </div>

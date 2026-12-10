@@ -25,13 +25,13 @@
           class="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 border-b last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-600"
         >
           <td class="px-6 py-4 whitespace-nowrap">{provider}</td>
-          <td class="px-6 py-4 whitespace-nowrap"
-            >{providerState.isAuthenticated}</td
-          >
+          <td class="px-6 py-4 whitespace-nowrap">
+            {providerState.isAuthenticated}
+          </td>
           <!-- <td>{providerState.token}</td> -->
-          <td class="px-6 py-4 whitespace-wrap"
-            >{providerState.scopes?.join(', ')}</td
-          >
+          <td class="px-6 py-4 whitespace-wrap">
+            {providerState.scopes?.join(', ')}
+          </td>
           <td class="px-6 py-4 whitespace-nowrap">
             <AuthButton
               {provider}

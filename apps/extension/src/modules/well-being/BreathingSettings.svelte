@@ -36,9 +36,9 @@
         bind:value={settingsStore.breathing.durationMinutes}
         onchange={() => onNumberChange('durationMinutes', 1)}
       />
-      <span class="text-xs text-zinc-500 dark:text-zinc-400"
-        >Total duration (default: 5m)</span
-      >
+      <span class="text-xs text-zinc-500 dark:text-zinc-400">
+        Total duration (default: 5m)
+      </span>
     </div>
 
     <div>
@@ -51,9 +51,9 @@
         bind:value={settingsStore.breathing.inhaleSeconds}
         onchange={() => onNumberChange('inhaleSeconds', 1)}
       />
-      <span class="text-xs text-zinc-500 dark:text-zinc-400"
-        >Time to breathe in (default: 5s)</span
-      >
+      <span class="text-xs text-zinc-500 dark:text-zinc-400">
+        Time to breathe in (default: 5s)
+      </span>
     </div>
 
     <div>
@@ -66,9 +66,9 @@
         bind:value={settingsStore.breathing.holdSeconds}
         onchange={() => onNumberChange('holdSeconds', 0)}
       />
-      <span class="text-xs text-zinc-500 dark:text-zinc-400"
-        >0 to skip retention (default: 0s)</span
-      >
+      <span class="text-xs text-zinc-500 dark:text-zinc-400">
+        0 to skip retention (default: 0s)
+      </span>
     </div>
 
     <div>
@@ -81,9 +81,9 @@
         bind:value={settingsStore.breathing.exhaleSeconds}
         onchange={() => onNumberChange('exhaleSeconds', 1)}
       />
-      <span class="text-xs text-zinc-500 dark:text-zinc-400"
-        >Time to breathe out (default: 7s)</span
-      >
+      <span class="text-xs text-zinc-500 dark:text-zinc-400">
+        Time to breathe out (default: 7s)
+      </span>
     </div>
 
     <div class="sm:col-span-2">

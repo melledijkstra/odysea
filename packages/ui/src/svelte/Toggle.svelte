@@ -59,8 +59,10 @@
     ]}
   ></div>
   {#if label}
-    <span class="ml-3 ms-3 text-sm font-medium text-gray-900 dark:text-gray-300"
-      >{label}</span
+    <span
+      class="ml-3 ms-3 text-sm font-medium text-gray-900 dark:text-gray-300"
     >
+      {label}
+    </span>
   {/if}
 </label>

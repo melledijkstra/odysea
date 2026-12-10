@@ -30,8 +30,10 @@
   <div class="flex flex-col overflow-hidden text-sm items-start">
     <button
       class="inline-block truncate hover:underline cursor-pointer"
-      onclick={() => onPlaylistSelected(playlist)}>{playlist.title}</button
+      onclick={() => onPlaylistSelected(playlist)}
     >
+      {playlist.title}
+    </button>
     <p class="text-xs italic">{playlist.trackCount ?? 0} songs</p>
   </div>
 </div>

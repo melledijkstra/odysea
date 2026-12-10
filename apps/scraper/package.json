@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@melledijkstra/toolbox": "workspace:*",
-    "crawlee": "^3.18.2",
+    "crawlee": "^3.18.3",
     "playwright": "catalog:",
-    "turndown": "^7.2.4"
+    "turndown": "^7.2.5"
   },
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",

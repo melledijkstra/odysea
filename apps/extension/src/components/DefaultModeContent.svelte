@@ -43,7 +43,8 @@
     <input type="checkbox" class="scale-150 text-white mr-1" disabled />
     <span
       class="text-white text-lg antialiased drop-shadow-md text-shadow-lg/20"
-      >{currentTask.title}</span
     >
+      {currentTask.title}
+    </span>
   {/if}
 </div>
