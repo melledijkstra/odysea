@@ -25,3 +25,8 @@ Before writing a local helper function or UI primitive, inspect the live workspa
 - **Test Scope**: Test logic in the package that owns and implements it. Avoid writing unit tests for utilities imported from another workspace package (such as `@melledijkstra/toolbox`).
 - **Test Fixtures**: Store test fixtures in a `fixtures/` directory (e.g., `src/fixtures/`) rather than defining fixture payloads inline in test files.
 - **Dummy Data**: Use dummy/placeholder information in all tests, fixtures, and mocks (placeholder names, emails, usernames, dates, and repository data).
+- **Avoid Duplication**: Extract repeated request or mock setup into local test helpers so new code stays under SonarCloud's 3% duplication limit.
+
+## GitHub Actions
+
+- **Pin Actions by Commit SHA**: Pin `uses:` entries in `.github/workflows/` to full commit SHAs with a trailing `# vX.Y.Z` version comment (required by Sonar). Resolve the latest release SHA via `gh api` rather than copying older pins from existing workflows.
