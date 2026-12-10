@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import { Accordion } from '../src/svelte'
   import Spinner from '@/svelte/Spinner.svelte'
 

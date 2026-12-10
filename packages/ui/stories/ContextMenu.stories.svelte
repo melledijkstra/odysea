@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import ContextMenu from '@/svelte/ContextMenu.svelte'
 
   // set this to true to keep the menu open during development

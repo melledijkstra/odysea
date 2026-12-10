@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import TasksPanelContent from '@/modules/tasks/TasksPanelContent.svelte'
   import { MockTasksController } from '@/mocks/MockTasksController'
   import { Panel } from '@melledijkstra/ui/svelte'

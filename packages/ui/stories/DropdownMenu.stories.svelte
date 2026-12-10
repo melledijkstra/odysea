@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import DropdownMenu from '@/svelte/DropdownMenu.svelte'
   import Icon from '@/svelte/Icon.svelte'
   import { mdiDotsHorizontal } from '@mdi/js'

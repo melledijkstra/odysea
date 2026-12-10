@@ -34,7 +34,7 @@
     "cleanup": "rm -rf .turbo node_modules && rm -fr */node_modules && pnpm cache delete"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "devDependencies": {
     "@melledijkstra/config": "workspace:*",

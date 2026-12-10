@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf'
+  import { defineMeta } from '@storybook/svelte-vite'
   import Form from '@/modules/trackers/worldclock/Form.svelte'
 
   // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
