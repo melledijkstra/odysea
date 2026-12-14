@@ -21,6 +21,7 @@ import {
   createMockSpotifyPlayerService,
 } from '@/test-utils/spotify'
 import { stubBrowserLockApis, flushMicrotasks } from '@/test-utils/crossTabLock'
+import { TabLockStatus } from '@/utils/crossTabLock'
 
 function createTestSubject(overrides: Partial<PlaybackState> = {}) {
   const authClient = createMockAuthClient()
@@ -45,7 +46,7 @@ describe('SpotifyController', () => {
     spotifyState.deviceId = undefined
     spotifyState.devices = []
     spotifyState.isPanelOpen = false
-    spotifyState.tabLockStatus = 'pending'
+    spotifyState.tabLockStatus = TabLockStatus.Pending
 
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -289,18 +290,18 @@ describe('SpotifyController', () => {
     it('acquires the lock immediately in a single tab without ever setting held-by-other', async () => {
       const { controller, playerService } = createTestSubject()
 
-      expect(spotifyState.tabLockStatus).toBe('pending')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Pending)
 
       await controller.initialize()
 
-      expect(spotifyState.tabLockStatus).toBe('acquired')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Acquired)
       expect(playerService.initialize).toHaveBeenCalledTimes(1)
       expect(lockEnv.heldLocks.has(SPOTIFY_PLAYER_LOCK_NAME)).toBe(true)
 
       controller.destroy()
       await Promise.resolve()
 
-      expect(spotifyState.tabLockStatus).toBe('pending')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Pending)
       expect(lockEnv.heldLocks.has(SPOTIFY_PLAYER_LOCK_NAME)).toBe(false)
     })
 
@@ -310,10 +311,10 @@ describe('SpotifyController', () => {
 
       await tab1.controller.initialize()
       expect(tab1.playerService.initialize).toHaveBeenCalledTimes(1)
-      expect(spotifyState.tabLockStatus).toBe('acquired')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Acquired)
 
       await tab2.controller.initialize()
-      expect(spotifyState.tabLockStatus).toBe('held-by-other')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.HeldByOther)
       expect(tab2.playerService.initialize).not.toHaveBeenCalled()
 
       // Opening panel on locked-out tab does not poll Web API
@@ -336,14 +337,14 @@ describe('SpotifyController', () => {
       spotifyState.isPanelOpen = true
       tab2.controller.onPanelOpen()
 
-      expect(spotifyState.tabLockStatus).toBe('held-by-other')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.HeldByOther)
       expect(tab2.playerService.initialize).not.toHaveBeenCalled()
 
       // Tab 1 closes and releases the lock
       tab1.controller.destroy()
       await flushMicrotasks()
 
-      expect(spotifyState.tabLockStatus).toBe('acquired')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Acquired)
       expect(tab2.playerService.initialize).toHaveBeenCalledTimes(1)
       expect(tab2.apiClient.getPlaybackState).toHaveBeenCalledTimes(1)
 
@@ -357,7 +358,7 @@ describe('SpotifyController', () => {
 
       await tab1.controller.initialize()
       await tab2.controller.initialize()
-      expect(spotifyState.tabLockStatus).toBe('held-by-other')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.HeldByOther)
 
       // Tab 1 logs out -> releases lock
       await tab1.controller.handleAuthChange(false)
@@ -367,7 +368,7 @@ describe('SpotifyController', () => {
       // Tab 2 retries manually
       const acquired = await tab2.controller.retryTabLock()
       expect(acquired).toBe(true)
-      expect(spotifyState.tabLockStatus).toBe('acquired')
+      expect(spotifyState.tabLockStatus).toBe(TabLockStatus.Acquired)
       expect(tab2.playerService.initialize).toHaveBeenCalledTimes(1)
 
       tab1.controller.destroy()

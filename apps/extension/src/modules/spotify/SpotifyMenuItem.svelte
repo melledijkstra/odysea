@@ -7,6 +7,7 @@
   import { MPState } from '@/components/musicplayer/state.svelte'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { spotifyState } from './spotify.state.svelte'
+  import { TabLockStatus } from '@/utils/crossTabLock'
   import { onMount, untrack } from 'svelte'
 
   const controller = $state<SpotifyController>(new SpotifyController(MPState))
@@ -23,7 +24,7 @@
         document.visibilityState === 'visible' &&
         authState.providers.spotify.isAuthenticated
       ) {
-        if (spotifyState.tabLockStatus === 'held-by-other') {
+        if (spotifyState.tabLockStatus === TabLockStatus.HeldByOther) {
           controller.retryTabLock()
         } else if (spotifyState.isPanelOpen) {
           controller.syncState()

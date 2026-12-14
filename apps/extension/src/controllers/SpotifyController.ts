@@ -13,7 +13,7 @@ import {
 } from '@/transforms/spotify'
 import { BaseMusicController } from './BaseMusicController'
 import { SpotifyPlayerService } from '@/services/SpotifyPlayerService'
-import { CrossTabLock } from '@/utils/crossTabLock'
+import { CrossTabLock, TabLockStatus } from '@/utils/crossTabLock'
 
 export const RECONCILE_DELAY_MS = 400
 export const POLL_INTERVAL_MS = 5000
@@ -133,7 +133,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       this.tabLock.release()
       delete spotifyState.deviceId
       spotifyState.devices = []
-      spotifyState.tabLockStatus = 'pending'
+      spotifyState.tabLockStatus = TabLockStatus.Pending
     }
   }
 
@@ -148,7 +148,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   onPanelOpen() {
     if (
       this.currentAuthState &&
-      spotifyState.tabLockStatus !== 'held-by-other'
+      spotifyState.tabLockStatus !== TabLockStatus.HeldByOther
     ) {
       this.triggerSyncState()
     }
@@ -169,7 +169,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.isPlayerActive = false
     this.initialized = false
     delete spotifyState.deviceId
-    spotifyState.tabLockStatus = 'pending'
+    spotifyState.tabLockStatus = TabLockStatus.Pending
   }
 
   private async activateWithTabLock(): Promise<boolean> {
@@ -191,11 +191,11 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     }
 
     if (!acquired) {
-      spotifyState.tabLockStatus = 'held-by-other'
+      spotifyState.tabLockStatus = TabLockStatus.HeldByOther
       return false
     }
 
-    spotifyState.tabLockStatus = 'acquired'
+    spotifyState.tabLockStatus = TabLockStatus.Acquired
     try {
       await this.playerService.initialize()
     } catch (err) {
@@ -251,7 +251,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       spotifyState.isPanelOpen &&
       this.currentAuthState &&
       !this.isPlayerActive &&
-      spotifyState.tabLockStatus !== 'held-by-other'
+      spotifyState.tabLockStatus !== TabLockStatus.HeldByOther
     if (shouldPoll && this.pollTimer === undefined) {
       this.pollTimer = setInterval(() => {
         this.triggerSyncState()

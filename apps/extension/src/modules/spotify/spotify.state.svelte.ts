@@ -1,6 +1,7 @@
 import type { Device } from '@melledijkstra/api'
+import { TabLockStatus } from '@/utils/crossTabLock'
 
-export type TabLockStatus = 'pending' | 'acquired' | 'held-by-other'
+export { TabLockStatus }
 
 type SpotifyState = {
   token?: string
@@ -13,5 +14,5 @@ type SpotifyState = {
 export const spotifyState = $state<SpotifyState>({
   devices: [],
   isPanelOpen: false,
-  tabLockStatus: 'pending',
+  tabLockStatus: TabLockStatus.Pending,
 })

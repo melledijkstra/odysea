@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SpotifyController } from '@/controllers/SpotifyController'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import { spotifyState } from './spotify.state.svelte'
+import { TabLockStatus } from '@/utils/crossTabLock'
 import { authState } from '@/oauth2/auth.state.svelte'
 import SpotifyPanelTestWrapper from '@/test-utils/SpotifyPanelTestWrapper.svelte'
 
@@ -32,7 +33,7 @@ describe('SpotifyPanel', () => {
     spotifyState.deviceId = undefined
     spotifyState.devices = []
     spotifyState.isPanelOpen = true
-    spotifyState.tabLockStatus = 'pending'
+    spotifyState.tabLockStatus = TabLockStatus.Pending
 
     retryTabLock = vi.fn<() => Promise<boolean>>().mockResolvedValue(true)
     controller = {
@@ -55,7 +56,7 @@ describe('SpotifyPanel', () => {
   })
 
   it('does not flash the locked-tab message while tabLockStatus is pending', () => {
-    spotifyState.tabLockStatus = 'pending'
+    spotifyState.tabLockStatus = TabLockStatus.Pending
     renderPanel()
 
     expect(document.body.textContent).not.toContain(
@@ -65,7 +66,7 @@ describe('SpotifyPanel', () => {
   })
 
   it('renders the music player when tabLockStatus is acquired', () => {
-    spotifyState.tabLockStatus = 'acquired'
+    spotifyState.tabLockStatus = TabLockStatus.Acquired
     renderPanel()
 
     expect(document.body.textContent).not.toContain(
@@ -75,7 +76,7 @@ describe('SpotifyPanel', () => {
   })
 
   it('shows the locked-tab message with a Retry button when tabLockStatus is held-by-other', () => {
-    spotifyState.tabLockStatus = 'held-by-other'
+    spotifyState.tabLockStatus = TabLockStatus.HeldByOther
     renderPanel()
 
     expect(document.body.textContent).toContain(
@@ -94,7 +95,7 @@ describe('SpotifyPanel', () => {
 
   it('shows the authentication prompt when not authenticated', () => {
     authState.providers.spotify.isAuthenticated = false
-    spotifyState.tabLockStatus = 'held-by-other'
+    spotifyState.tabLockStatus = TabLockStatus.HeldByOther
     renderPanel()
 
     expect(document.body.textContent).toContain(

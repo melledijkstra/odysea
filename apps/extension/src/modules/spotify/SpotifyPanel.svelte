@@ -2,6 +2,7 @@
   import { SpotifyController } from '@/controllers/SpotifyController'
   import MusicPlayer from '@/components/musicplayer/MusicPlayer.svelte'
   import { spotifyState } from './spotify.state.svelte'
+  import { TabLockStatus } from '@/utils/crossTabLock'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { AuthButton, Button, PopPanel } from '@melledijkstra/ui/svelte'
   import type { PlaybackState } from 'MusicPlayer'
@@ -38,7 +39,7 @@
       <p class="text-center text-lg">You are not authenticated with Spotify</p>
       <AuthButton provider="spotify" onclick={authenticate} />
     </div>
-  {:else if spotifyState.tabLockStatus === 'held-by-other'}
+  {:else if spotifyState.tabLockStatus === TabLockStatus.HeldByOther}
     <div class="flex flex-col gap-4 items-center justify-center h-full p-6">
       <p class="text-center text-lg">
         The Spotify Music Player is already initialized in another tab

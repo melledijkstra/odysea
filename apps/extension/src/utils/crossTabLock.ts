@@ -1,11 +1,21 @@
 import { isRecord } from '@melledijkstra/toolbox'
 
+export enum TabLockStatus {
+  Pending = 'pending',
+  Acquired = 'acquired',
+  HeldByOther = 'held-by-other',
+}
+
+export enum TabLockMessageType {
+  LockReleased = 'lock-released',
+}
+
 export type TabLockMessage = {
-  type: 'lock-released'
+  type: TabLockMessageType
 }
 
 function isLockReleasedMessage(data: unknown): data is TabLockMessage {
-  return isRecord(data) && data.type === 'lock-released'
+  return isRecord(data) && data.type === TabLockMessageType.LockReleased
 }
 
 function createBroadcastChannel(name: string): BroadcastChannel | null {
@@ -137,7 +147,7 @@ export class CrossTabLock {
   private broadcastReleased(): void {
     try {
       this.channel?.postMessage({
-        type: 'lock-released',
+        type: TabLockMessageType.LockReleased,
       } satisfies TabLockMessage)
     } catch {
       // Ignore broadcast errors during tab teardown
