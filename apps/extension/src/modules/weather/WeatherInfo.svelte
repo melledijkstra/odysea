@@ -30,7 +30,7 @@
   const temperatureSymbol = $derived(displayUnit === 'F' ? '°F' : '°C')
 </script>
 
-<div class="flex flex-col items-end text-black dark:text-white">
+<div class="flex flex-col items-end text-white">
   <div class="flex flex-row items-center gap-1">
     <Icon path={weatherToMdiIcon(iconId)} size={20} />
     <span class="text-base">{temperature}<sup>{temperatureSymbol}</sup></span>
