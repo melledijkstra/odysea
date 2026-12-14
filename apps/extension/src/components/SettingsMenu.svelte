@@ -69,7 +69,7 @@
     <Tabs.Content value={sectionName} class="flex-1 p-5 overflow-y-auto">
       {#if sectionName === 'general' && !settingsStore.loaded}
         <div class="flex justify-center p-4">
-          <Spinner class="text-gray-400" />
+          <Spinner class="text-gray-500 dark:text-gray-400" />
         </div>
       {/if}
       {#if sectionName === 'general'}
