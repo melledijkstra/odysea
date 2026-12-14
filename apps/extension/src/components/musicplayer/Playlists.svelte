@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from '@melledijkstra/ui/svelte'
   import type { Playlist } from 'MusicPlayer'
   import PlaylistItem from './PlaylistItem.svelte'
 
@@ -36,14 +37,13 @@
   </ul>
   {#if hasMore && onLoadMore}
     <div class="flex justify-center p-2">
-      <button
-        type="button"
-        class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 disabled:opacity-50 rounded-sm cursor-pointer disabled:cursor-default transition"
+      <Button
+        class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 disabled:opacity-50 rounded-sm disabled:cursor-default transition"
         disabled={isFetchingMore}
         onclick={onLoadMore}
       >
         {isFetchingMore ? 'Loading...' : 'Load more'}
-      </button>
+      </Button>
     </div>
   {/if}
 {:else}

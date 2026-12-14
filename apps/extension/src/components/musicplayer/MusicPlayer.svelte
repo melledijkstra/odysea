@@ -10,13 +10,12 @@
   } from 'MusicPlayer'
   import type { Device } from '@melledijkstra/api'
   import ListSkeleton from './ListSkeleton.svelte'
-  import { ScrollArea } from '@melledijkstra/ui/svelte'
+  import { Button, ScrollArea } from '@melledijkstra/ui/svelte'
   import TrackList from './TrackList.svelte'
-  import { minutes } from '@melledijkstra/toolbox'
-  import { createInfiniteQuery } from '@tanstack/svelte-query'
-
-  const PLAYLISTS_PAGE_SIZE = 20
-  const TRACKS_PAGE_SIZE = 100
+  import {
+    usePlaylistsQuery,
+    usePlaylistTracksQuery,
+  } from '@/queries/musicplayer'
 
   const {
     state: MPState,
@@ -32,46 +31,10 @@
 
   let selectedPlaylist = $state<Playlist | null>(null)
 
-  const getNextOffset = (lastPage: {
-    hasMore: boolean
-    offset: number
-    limit: number
-  }) => (lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined)
-
-  const playlistsQuery = createInfiniteQuery(() => ({
-    queryKey: ['musicplayer', 'playlists'],
-    queryFn: ({ pageParam }) =>
-      controller.getPlaylists({
-        limit: PLAYLISTS_PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: getNextOffset,
-    staleTime: minutes(5),
-  }))
-
-  const tracksQuery = createInfiniteQuery(() => ({
-    queryKey: ['musicplayer', 'tracks', selectedPlaylist?.id],
-    queryFn: async ({ pageParam }) => {
-      if (!selectedPlaylist) {
-        return {
-          items: [],
-          total: 0,
-          limit: TRACKS_PAGE_SIZE,
-          offset: 0,
-          next: null,
-          hasMore: false,
-        }
-      }
-      return controller.getPlaylistItems(selectedPlaylist, {
-        limit: TRACKS_PAGE_SIZE,
-        offset: pageParam,
-      })
-    },
-    initialPageParam: 0,
-    getNextPageParam: getNextOffset,
-    enabled: !!selectedPlaylist,
-    staleTime: minutes(5),
+  const playlistsQuery = usePlaylistsQuery(() => ({ controller }))
+  const tracksQuery = usePlaylistTracksQuery(() => ({
+    controller,
+    playlist: selectedPlaylist,
   }))
 
   const playlists = $derived.by(() => {
@@ -122,13 +85,12 @@
     <p class="text-sm text-red-400">
       Error loading {label}: {message}
     </p>
-    <button
-      type="button"
-      class="px-3 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 rounded-sm cursor-pointer transition"
+    <Button
+      class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 rounded-sm"
       onclick={onRetry}
     >
       Retry
-    </button>
+    </Button>
   </div>
 {/snippet}
 
