@@ -14,7 +14,7 @@
     aria-label="Settings"
     title="Settings"
   >
-    <Icon path={mdiTuneVertical} size={36} />
+    <Icon path={mdiTuneVertical} size={25} />
   </Popover.Trigger>
   <PopPanel panelProps={{ size: 'large', nopadding: true }}>
     <SettingsMenu />
