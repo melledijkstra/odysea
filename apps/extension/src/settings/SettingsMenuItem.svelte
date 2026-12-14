@@ -8,13 +8,13 @@
 <Popover.Root>
   <Popover.Trigger
     class={[
-      'dark:text-white/70 dark:hover:text-white text-zinc-500 hover:text-zinc-700',
+      'text-white/70 hover:text-white',
       'block cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden rounded-sm',
     ]}
     aria-label="Settings"
     title="Settings"
   >
-    <Icon path={mdiTuneVertical} size={25} />
+    <Icon path={mdiTuneVertical} size={36} />
   </Popover.Trigger>
   <PopPanel panelProps={{ size: 'large', nopadding: true }}>
     <SettingsMenu />

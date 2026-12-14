@@ -50,8 +50,8 @@
         <Popover.Trigger
           class={[
             isOpen
-              ? 'opacity-100 dark:text-white'
-              : 'opacity-0 dark:text-white/70 dark:hover:text-white hover:text-zinc-700 text-zinc-500',
+              ? 'opacity-100 text-white'
+              : 'opacity-0 text-white/70 hover:text-white',
             'group-hover:opacity-100 focus:opacity-100 transition-opacity duration-300 flex flex-col cursor-pointer',
             'text-center',
             'cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden rounded-sm',

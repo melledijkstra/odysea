@@ -24,6 +24,7 @@
   <Popover.Trigger>
     <IconButton
       icon={mdiProgressCheck}
+      class="text-white/70 hover:text-white"
       aria-label="Open habit tracker"
       title="Open habit tracker"
     />

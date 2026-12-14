@@ -95,6 +95,7 @@
 {:else if failed}
   <IconButton
     icon={mdiCloudOff}
+    class="text-white/70 hover:text-white"
     onclick={() => weatherQuery.refetch()}
     aria-label="Retry fetching weather"
     title="Retry fetching weather"
