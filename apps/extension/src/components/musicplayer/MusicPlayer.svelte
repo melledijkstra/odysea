@@ -6,13 +6,16 @@
     MusicPlayerInterface,
     Playlist,
     PlaybackState,
+    Track,
   } from 'MusicPlayer'
   import type { Device } from '@melledijkstra/api'
   import ListSkeleton from './ListSkeleton.svelte'
-  import { ScrollArea } from '@melledijkstra/ui/svelte'
+  import { Button, ScrollArea } from '@melledijkstra/ui/svelte'
   import TrackList from './TrackList.svelte'
-  import { minutes } from '@melledijkstra/toolbox'
-  import { createQuery } from '@tanstack/svelte-query'
+  import {
+    usePlaylistsQuery,
+    usePlaylistTracksQuery,
+  } from '@/queries/musicplayer'
 
   const {
     state: MPState,
@@ -28,21 +31,28 @@
 
   let selectedPlaylist = $state<Playlist | null>(null)
 
-  const playlistsQuery = createQuery(() => ({
-    queryKey: ['musicplayer', 'playlists'],
-    queryFn: () => controller.getPlaylists(),
-    staleTime: minutes(5),
+  const playlistsQuery = usePlaylistsQuery(() => ({ controller }))
+  const tracksQuery = usePlaylistTracksQuery(() => ({
+    controller,
+    playlist: selectedPlaylist,
   }))
 
-  const tracksQuery = createQuery(() => ({
-    queryKey: ['musicplayer', 'tracks', selectedPlaylist?.id],
-    queryFn: async () => {
-      if (!selectedPlaylist) return []
-      return controller.getPlaylistItems(selectedPlaylist)
-    },
-    enabled: !!selectedPlaylist,
-    staleTime: minutes(5),
-  }))
+  const playlists = $derived.by(() => {
+    const seen: Record<string, true> = {}
+    const unique: Playlist[] = []
+    for (const page of playlistsQuery.data?.pages ?? []) {
+      for (const playlist of page.items) {
+        if (!seen[playlist.id]) {
+          seen[playlist.id] = true
+          unique.push(playlist)
+        }
+      }
+    }
+    return unique
+  })
+  const tracks = $derived(
+    tracksQuery.data?.pages.flatMap((page) => page.items) ?? []
+  )
 
   function playPause() {
     // Use play or pause based on current playback state
@@ -56,7 +66,33 @@
   function selectPlaylist(playlist: Playlist) {
     selectedPlaylist = playlist
   }
+
+  function handleTrackSelected(track: Track) {
+    if (selectedPlaylist) {
+      controller.playItem(track, { contextUri: selectedPlaylist.uri })
+    } else {
+      controller.playItem(track)
+    }
+  }
 </script>
+
+{#snippet errorState(
+  label: string,
+  message: string | undefined,
+  onRetry: () => void
+)}
+  <div class="flex flex-col items-center justify-center gap-2 p-4 text-center">
+    <p class="text-sm text-red-400">
+      Error loading {label}: {message}
+    </p>
+    <Button
+      class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 rounded-sm"
+      onclick={onRetry}
+    >
+      Retry
+    </Button>
+  </div>
+{/snippet}
 
 <div
   class="grid grid-cols-2 grid-rows-3 music-player w-full h-full overflow-hidden"
@@ -65,28 +101,43 @@
     {#if playlistsQuery.isPending}
       <ListSkeleton amount={20} />
     {:else if playlistsQuery.isError}
-      <p class="text-sm text-red-500">
-        Error loading playlists: {playlistsQuery.error?.message}
-      </p>
+      {@render errorState('playlists', playlistsQuery.error?.message, () =>
+        playlistsQuery.refetch()
+      )}
     {:else if playlistsQuery.data}
       <Playlists
-        playlists={playlistsQuery.data}
+        {playlists}
+        selectedPlaylistId={selectedPlaylist?.id}
+        hasMore={playlistsQuery.hasNextPage}
+        isFetchingMore={playlistsQuery.isFetchingNextPage}
+        onLoadMore={() => playlistsQuery.fetchNextPage()}
         onPlaylistPlay={(playlist) => controller.playItem(playlist)}
         onPlaylistSelected={(playlist) => selectPlaylist(playlist)}
       />
     {/if}
   </ScrollArea>
   <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
-    {#if tracksQuery.isPending && selectedPlaylist}
+    {#if !selectedPlaylist}
+      <div
+        class="flex flex-col items-center justify-center h-full p-6 text-center text-white/60"
+      >
+        <p class="text-sm">Select a playlist to view its tracks</p>
+      </div>
+    {:else if tracksQuery.isPending}
       <ListSkeleton amount={20} />
     {:else if tracksQuery.isError}
-      <p class="text-sm text-red-500">
-        Error loading tracks: {tracksQuery.error?.message}
-      </p>
+      {@render errorState('tracks', tracksQuery.error?.message, () =>
+        tracksQuery.refetch()
+      )}
     {:else if tracksQuery.data}
       <TrackList
-        tracks={tracksQuery.data}
-        onTrackSelected={(track) => controller.playItem(track)}
+        {tracks}
+        currentTrackUri={MPState.currentItem?.uri}
+        isPlaying={MPState.isPlaying}
+        hasMore={tracksQuery.hasNextPage}
+        isFetchingMore={tracksQuery.isFetchingNextPage}
+        onLoadMore={() => tracksQuery.fetchNextPage()}
+        onTrackSelected={handleTrackSelected}
       />
     {/if}
   </ScrollArea>

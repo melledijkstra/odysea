@@ -2,7 +2,14 @@ import type { MusicPlayerState } from '@/components/musicplayer/state.svelte'
 import { BaseMusicController } from '@/controllers/BaseMusicController'
 import { playlists } from '@/fixtures/musicplayer/playlists'
 import { tracks } from '@/fixtures/musicplayer/tracks'
-import type { Album, PlaybackState, Playlist, Track } from 'MusicPlayer'
+import type {
+  Album,
+  PageParams,
+  PaginatedResult,
+  PlaybackState,
+  Playlist,
+  Track,
+} from 'MusicPlayer'
 
 export class MockMusicPlayerController extends BaseMusicController {
   constructor(public state: MusicPlayerState) {
@@ -17,9 +24,23 @@ export class MockMusicPlayerController extends BaseMusicController {
     console.log('MockMusicPlayerController initialized')
   }
 
-  async getPlaylistItems(): Promise<Track[]> {
+  async getPlaylistItems(
+    _playlist: Playlist,
+    options?: PageParams
+  ): Promise<PaginatedResult<Track>> {
     await this.delay(500)
-    return tracks
+    const offset = options?.offset ?? 0
+    const limit = options?.limit ?? 100
+    const items = tracks.slice(offset, offset + limit)
+    const hasMore = offset + items.length < tracks.length
+    return {
+      items,
+      total: tracks.length,
+      limit,
+      offset,
+      next: hasMore ? `mock://tracks?offset=${offset + limit}` : null,
+      hasMore,
+    }
   }
 
   async activateDevice?(): Promise<void> {
@@ -47,9 +68,20 @@ export class MockMusicPlayerController extends BaseMusicController {
     })
   }
 
-  async getPlaylists(): Promise<Playlist[]> {
+  async getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>> {
     await this.delay(1000)
-    return playlists
+    const offset = options?.offset ?? 0
+    const limit = options?.limit ?? 20
+    const items = playlists.slice(offset, offset + limit)
+    const hasMore = offset + items.length < playlists.length
+    return {
+      items,
+      total: playlists.length,
+      limit,
+      offset,
+      next: hasMore ? `mock://playlists?offset=${offset + limit}` : null,
+      hasMore,
+    }
   }
 
   next(): void {

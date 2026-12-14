@@ -30,6 +30,7 @@ export const SPOTIFY_SCOPES = {
   USER_READ_PLAYBACK_STATE: 'user-read-playback-state',
   USER_MODIFY_PLAYBACK_STATE: 'user-modify-playback-state',
   PLAYLIST_READ_PRIVATE: 'playlist-read-private',
+  PLAYLIST_READ_COLLABORATIVE: 'playlist-read-collaborative',
 } as const
 
 export type SpotifyScope = (typeof SPOTIFY_SCOPES)[keyof typeof SPOTIFY_SCOPES]

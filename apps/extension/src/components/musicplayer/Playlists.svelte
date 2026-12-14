@@ -1,26 +1,51 @@
 <script lang="ts">
+  import { Button } from '@melledijkstra/ui/svelte'
   import type { Playlist } from 'MusicPlayer'
   import PlaylistItem from './PlaylistItem.svelte'
 
   const {
     playlists,
+    selectedPlaylistId,
+    hasMore = false,
+    isFetchingMore = false,
+    onLoadMore,
     onPlaylistSelected,
     onPlaylistPlay,
   }: {
     playlists: Playlist[]
+    selectedPlaylistId?: string
+    hasMore?: boolean
+    isFetchingMore?: boolean
+    onLoadMore?: () => void
     onPlaylistSelected: (playlist: Playlist) => void
     onPlaylistPlay: (playlist: Playlist) => void
   } = $props()
 </script>
 
 {#if playlists.length}
-  <ul>
-    {#each playlists as playlist (playlist.id)}
+  <ul class="space-y-0.5 p-1">
+    {#each playlists as playlist, index (`${playlist.id}-${index}`)}
       <li>
-        <PlaylistItem {playlist} {onPlaylistPlay} {onPlaylistSelected} />
+        <PlaylistItem
+          {playlist}
+          selected={playlist.id === selectedPlaylistId}
+          {onPlaylistPlay}
+          {onPlaylistSelected}
+        />
       </li>
     {/each}
   </ul>
+  {#if hasMore && onLoadMore}
+    <div class="flex justify-center p-2">
+      <Button
+        class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 disabled:opacity-50 rounded-sm disabled:cursor-default transition"
+        disabled={isFetchingMore}
+        onclick={onLoadMore}
+      >
+        {isFetchingMore ? 'Loading...' : 'Load more'}
+      </Button>
+    </div>
+  {/if}
 {:else}
-  <p class="text-sm text-center text-white">No playlists found</p>
+  <p class="p-4 text-sm text-center text-white/70">No playlists found</p>
 {/if}

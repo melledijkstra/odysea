@@ -14,7 +14,7 @@ export function convertAlbumToMPAlbum(album: SpotifyTrack['album']): Album {
     title: album.name,
     artist: artist && convertSpotifyArtistToMPArtist(artist),
     releaseDate: album.release_date,
-    coverArtUrl: album.images?.[0]?.url,
+    coverArtUrl: album.images?.[0]?.url || undefined,
     type: 'album',
   }
 }
@@ -34,10 +34,17 @@ export function convertSpotifyTrackToMPTrack(track: SpotifyTrack): Track {
     id: track.id,
     uri: track.uri,
     title: track.name,
-    artist: mainArtist && convertSpotifyArtistToMPArtist(mainArtist),
+    artist: mainArtist
+      ? convertSpotifyArtistToMPArtist(mainArtist)
+      : {
+          id: '',
+          uri: '',
+          name: 'Unknown Artist',
+          type: 'artist',
+        },
     album: convertAlbumToMPAlbum(track.album),
     duration_ms: track.duration_ms,
-    coverArtUrl: track.album.images?.[0]?.url,
+    coverArtUrl: track.album?.images?.[0]?.url || undefined,
     type: 'track',
   }
 }
@@ -49,7 +56,7 @@ export const convertSpotifyPlaylist = (
   uri: playlist.uri,
   title: playlist.name,
   description: playlist.description || '',
-  coverArtUrl: playlist.images[0]?.url || '',
+  coverArtUrl: playlist.images?.[0]?.url || undefined,
   trackCount: playlist.tracks?.total,
   type: 'playlist',
 })

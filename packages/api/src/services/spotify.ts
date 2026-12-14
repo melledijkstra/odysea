@@ -4,11 +4,99 @@ import type {
   Device,
   PlaybackState,
   Playlist,
+  PlaylistTrackItem,
+  SpotifyPaginatedResponse,
+  SpotifyPaginationOptions,
+  SpotifyPlayOptions,
   Track,
 } from '../definitions/spotify'
 import { TokenBaseClient } from '../tokenbaseclient'
 
 const BASE_URL = 'https://api.spotify.com/v1'
+const DEFAULT_PLAYLISTS_LIMIT = 20
+const DEFAULT_PLAYLIST_ITEMS_LIMIT = 100
+
+type SpotifyPagingObject<T> = {
+  items: T[]
+  total: number
+  limit: number
+  offset: number
+  next: string | null
+}
+
+function buildPaginationParams(
+  options?: SpotifyPaginationOptions
+): URLSearchParams | undefined {
+  if (options?.limit === undefined && options?.offset === undefined) {
+    return undefined
+  }
+  const params = new URLSearchParams()
+  if (options.limit !== undefined) {
+    params.set('limit', String(options.limit))
+  }
+  if (options.offset !== undefined) {
+    params.set('offset', String(options.offset))
+  }
+  return params
+}
+
+function isPlayablePlaylistTrack(
+  item: PlaylistTrackItem | null | undefined
+): item is { track: Track; is_local?: boolean } {
+  if (!item || item.is_local) return false
+  const track = item.track
+  if (track?.type !== 'track') return false
+  if (track.is_local || !track.id || !track.uri) return false
+  return true
+}
+
+function toPaginatedResponse<T>(
+  items: T[],
+  response: SpotifyPagingObject<unknown> | undefined,
+  defaultLimit: number,
+  options?: SpotifyPaginationOptions
+): SpotifyPaginatedResponse<T> {
+  return {
+    items,
+    total: response?.total ?? 0,
+    limit: response?.limit ?? options?.limit ?? defaultLimit,
+    offset: response?.offset ?? options?.offset ?? 0,
+    next: response?.next ?? null,
+    hasMore: Boolean(response?.next),
+  }
+}
+
+function buildPlayBody(
+  target?: string | SpotifyPlayOptions
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {}
+
+  if (typeof target === 'string') {
+    if (target.startsWith('spotify:track')) {
+      body.uris = [target]
+    } else if (target) {
+      body.context_uri = target
+    }
+    return body
+  }
+
+  if (target) {
+    if (target.context_uri) {
+      body.context_uri = target.context_uri
+    }
+    if (target.uris?.length) {
+      body.uris = target.uris
+    }
+    if (target.offset) {
+      body.offset = target.offset
+    }
+    if (typeof target.position_ms === 'number') {
+      body.position_ms = target.position_ms
+    }
+  }
+
+  return body
+}
 
 type SpotifyErrorBody = {
   error?: { message?: string; reason?: string } | string
@@ -53,22 +141,28 @@ export class SpotifyApiClient extends TokenBaseClient {
     return new Error(`Spotify API error (${response.status}): ${detail}`)
   }
 
-  async getPlaylistItems(playlistId: string): Promise<Track[]> {
-    type Response = {
-      items: Array<{
-        track: Track
-      }>
-    }
-
-    const response = await this.request<Response>(
-      `/playlists/${playlistId}/tracks`
+  async getPlaylistItems(
+    playlistId: string,
+    options?: SpotifyPaginationOptions
+  ): Promise<SpotifyPaginatedResponse<Track>> {
+    const response = await this.request<
+      SpotifyPagingObject<PlaylistTrackItem | null>
+    >(
+      `/playlists/${playlistId}/tracks`,
+      undefined,
+      buildPaginationParams(options)
     )
 
-    if (response) {
-      return response.items.map((item) => item.track)
-    }
+    const items = (response?.items ?? [])
+      .filter(isPlayablePlaylistTrack)
+      .map((item) => item.track)
 
-    return []
+    return toPaginatedResponse(
+      items,
+      response,
+      DEFAULT_PLAYLIST_ITEMS_LIMIT,
+      options
+    )
   }
 
   async transferPlaybackDevice(deviceId: string) {
@@ -108,12 +202,26 @@ export class SpotifyApiClient extends TokenBaseClient {
     })
   }
 
-  async userPlaylists(): Promise<Array<Playlist>> {
-    const response = await this.request<{ items: Array<Playlist> }>(
-      '/me/playlists'
+  async userPlaylists(
+    options?: SpotifyPaginationOptions
+  ): Promise<SpotifyPaginatedResponse<Playlist>> {
+    const response = await this.request<SpotifyPagingObject<Playlist | null>>(
+      '/me/playlists',
+      undefined,
+      buildPaginationParams(options)
     )
 
-    return response?.items ?? []
+    const items = (response?.items ?? []).filter(
+      (playlist): playlist is Playlist =>
+        playlist !== null && playlist !== undefined
+    )
+
+    return toPaginatedResponse(
+      items,
+      response,
+      DEFAULT_PLAYLISTS_LIMIT,
+      options
+    )
   }
 
   async getPlaybackState() {
@@ -142,19 +250,12 @@ export class SpotifyApiClient extends TokenBaseClient {
     })
   }
 
-  async play(context_uri?: string) {
+  async play(target?: string | SpotifyPlayOptions) {
     const options: RequestInit = {
       method: 'PUT',
     }
 
-    const body: Record<string, unknown> = {}
-
-    if (context_uri?.startsWith('spotify:track')) {
-      body.uris = [context_uri]
-    } else if (context_uri) {
-      body.context_uri = context_uri
-    }
-
+    const body = buildPlayBody(target)
     if (Object.keys(body).length > 0) {
       options.headers = {
         'Content-Type': 'application/json',

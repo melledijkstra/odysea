@@ -37,13 +37,37 @@ declare module 'MusicPlayer' {
     type: 'playlist'
   }
 
+  type PageParams = {
+    limit?: number
+    offset?: number
+  }
+
+  type PaginatedResult<T> = {
+    items: T[]
+    total: number
+    limit: number
+    offset: number
+    next: string | null
+    hasMore: boolean
+  }
+
+  type PlayContext = {
+    contextUri: string
+  }
+
   interface MusicPlayerInterface {
     state: {
       playback: PlaybackState
     }
-    getPlaylistItems(playlist: Playlist): Promise<Track[]>
-    playItem(item: Track | Playlist | Album): Promise<void> | void
-    getPlaylists(): Promise<Playlist[]>
+    getPlaylistItems(
+      playlist: Playlist,
+      options?: PageParams
+    ): Promise<PaginatedResult<Track>>
+    playItem(
+      item: Track | Playlist | Album,
+      context?: PlayContext
+    ): Promise<void> | void
+    getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>>
     play(mediaItem?: Track | Playlist | Album): Promise<void> | void
     pause(): Promise<void> | void
     next(): Promise<void> | void

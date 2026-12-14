@@ -35,13 +35,21 @@ describe('SpotifyPanel', () => {
     spotifyState.isPanelOpen = true
     spotifyState.tabLockStatus = TabLockStatus.Pending
 
+    const emptyPage = {
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+      next: null,
+      hasMore: false,
+    }
     retryTabLock = vi.fn<() => Promise<boolean>>().mockResolvedValue(true)
     controller = {
       auth: {
         getAuthToken: vi.fn().mockResolvedValue('dummy-token'),
       },
-      getPlaylists: vi.fn().mockResolvedValue([]),
-      getPlaylistItems: vi.fn().mockResolvedValue([]),
+      getPlaylists: vi.fn().mockResolvedValue(emptyPage),
+      getPlaylistItems: vi.fn().mockResolvedValue(emptyPage),
       syncState: vi.fn().mockResolvedValue(undefined),
       retryTabLock,
     } as unknown as SpotifyController
