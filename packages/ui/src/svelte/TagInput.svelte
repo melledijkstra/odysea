@@ -57,7 +57,7 @@
 {/if}
 <div
   class={[
-    'flex flex-wrap items-center gap-1.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus-within:ring-blue-500 focus-within:border-blue-500 w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus-within:ring-blue-500 dark:focus-within:border-blue-500',
+    'flex flex-wrap items-center gap-1.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus-within:ring-blue-500 focus-within:border-blue-500 w-full p-2.5 placeholder-gray-400 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus-within:ring-blue-500 dark:focus-within:border-blue-500',
     props.class,
   ]}
 >
@@ -79,7 +79,7 @@
   <input
     {...props}
     type="text"
-    class="flex-1 bg-transparent border-none outline-none p-0 min-w-20 text-sm text-gray-900 focus:ring-0 dark:text-white"
+    class="flex-1 bg-transparent border-none outline-none p-0 min-w-20 text-sm text-gray-900 placeholder-gray-400 focus:ring-0 dark:text-white dark:placeholder-gray-400"
     bind:value={inputValue}
     onkeydown={handleKeydown}
   />

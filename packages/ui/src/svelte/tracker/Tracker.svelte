@@ -14,7 +14,7 @@
   class={[
     'group/tracker relative inline-block dark:text-white text-black px-1 rounded',
     props?.onclick
-      ? 'cursor-pointer hover:bg-neutral-800/40 transition-colors'
+      ? 'cursor-pointer hover:bg-neutral-200/60 dark:hover:bg-neutral-800/40 transition-colors'
       : '',
     className,
   ]}

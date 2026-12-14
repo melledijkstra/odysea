@@ -62,7 +62,7 @@
   {...props}
   class={[
     'flex flex-row items-center justify-center gap-2',
-    'disabled:bg-gray-400 disabled:focus:ring-gray-300 disabled:cursor-auto',
+    'disabled:bg-gray-400 dark:disabled:bg-gray-600 disabled:focus:ring-gray-300 dark:disabled:focus:ring-gray-700 disabled:cursor-auto',
     config.classes,
     props.class,
   ]}

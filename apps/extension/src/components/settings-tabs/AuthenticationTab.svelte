@@ -126,7 +126,7 @@
 <h1 class="text-xl mb-3">Authentication Status</h1>
 {#await loadAuthState}
   <div class="flex p-4">
-    <Spinner class="text-gray-400" />
+    <Spinner class="text-gray-500 dark:text-gray-400" />
   </div>
 {:then}
   {#each OAUTH_PROVIDERS as provider (provider)}
@@ -164,7 +164,7 @@
                 !hasScopes && authenticateScope(scopeKey, scope.scopes)}
             >
               {#if authenticatingScope === scopeKey}
-                <Spinner class="size-6 text-gray-400" />
+                <Spinner class="size-6 text-gray-500 dark:text-gray-400" />
               {:else}
                 <img
                   src={scope.icon}

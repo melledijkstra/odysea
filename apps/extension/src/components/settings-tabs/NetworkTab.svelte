@@ -73,7 +73,7 @@
 />
 
 <h1 class="text-xl mb-2">Supabase Settings</h1>
-<p class="text-xs text-gray-400 mb-3">
+<p class="text-xs text-gray-600 dark:text-gray-400 mb-3">
   Configure your Supabase project for dynamic quotes and remote data.
   {#if envSupabaseUrl && !settingsStore.supabase.url}
     <span class="text-emerald-400 block mt-1">
