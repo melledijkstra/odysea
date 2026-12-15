@@ -82,7 +82,7 @@
   const activeDevice = $derived(devices.find((device) => device.is_active))
   const hasActiveDevice = $derived(Boolean(activeDevice || deviceId))
   const supportsVolume = $derived(
-    activeDevice ? (activeDevice.supports_volume ?? true) : false
+    activeDevice ? (activeDevice.supports_volume ?? true) : Boolean(deviceId)
   )
 </script>
 

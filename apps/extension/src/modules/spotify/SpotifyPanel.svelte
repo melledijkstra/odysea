@@ -21,15 +21,20 @@
 
   let selectedPlaylist = $state<Playlist | null>(null)
 
+  const canFetchSpotifyData = $derived(
+    authState.providers.spotify.isAuthenticated &&
+      spotifyState.tabLockStatus !== TabLockStatus.HeldByOther
+  )
+
   const playlistsQuery = usePlaylistsQuery(() => ({
     controller,
-    enabled: authState.providers.spotify.isAuthenticated,
+    enabled: canFetchSpotifyData,
   }))
 
   const tracksQuery = usePlaylistTracksQuery(() => ({
     controller,
     playlist: selectedPlaylist,
-    enabled: authState.providers.spotify.isAuthenticated,
+    enabled: canFetchSpotifyData,
   }))
 
   const playlists = $derived.by(() => {

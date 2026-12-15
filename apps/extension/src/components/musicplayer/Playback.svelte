@@ -237,7 +237,7 @@
           title={isShuffling ? 'Disable shuffle' : 'Enable shuffle'}
         >
           <Icon
-            class="size-6 {isShuffling && 'text-green-500'}"
+            class="size-6 {isShuffling ? 'text-green-500' : ''}"
             path={mdiShuffleVariant}
           />
         </button>
