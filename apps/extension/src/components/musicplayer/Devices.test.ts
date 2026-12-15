@@ -187,7 +187,7 @@ describe('Devices', () => {
         '[data-testid="active-device-row"]'
       )
       expect(activeRow?.textContent).toContain(singleActiveDevice[0].name)
-      expect(activeRow?.textContent).toContain('Active')
+      expect(activeRow?.textContent).not.toContain('Active')
       expect(document.body.textContent).toContain('No other devices available')
 
       unmount(component)

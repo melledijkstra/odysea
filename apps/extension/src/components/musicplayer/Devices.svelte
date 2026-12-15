@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Device } from '@melledijkstra/api'
   import { Icon } from '@melledijkstra/ui/svelte'
-  import { mdiCheck, mdiLoading, mdiLock, mdiRefresh } from '@mdi/js'
+  import { mdiLoading, mdiLock, mdiRefresh } from '@mdi/js'
   import { DropdownMenu } from 'bits-ui'
   import type { HTMLAttributes } from 'svelte/elements'
   import { getDeviceIconPath } from './deviceIcons'
@@ -129,17 +129,11 @@
         {:else}
           {#if activeDevice}
             <div
-              class="flex flex-row items-center justify-between gap-2 px-1 py-1 rounded text-xs text-green-400"
+              class="flex flex-row items-center gap-1.5 px-1 py-1 rounded text-xs font-medium text-green-400"
               data-testid="active-device-row"
             >
-              <div class="flex flex-row items-center gap-1.5">
-                {@render icon(activeDevice.type)}
-                <span>{activeDevice.name}</span>
-              </div>
-              <span class="flex items-center gap-0.5 text-[10px] uppercase">
-                <Icon path={mdiCheck} size={12} />
-                Active
-              </span>
+              {@render icon(activeDevice.type)}
+              <span>{activeDevice.name}</span>
             </div>
           {/if}
 
