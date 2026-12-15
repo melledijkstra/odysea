@@ -22,6 +22,7 @@ import {
 import { BaseMusicController } from './BaseMusicController'
 import { SpotifyPlayerService } from '@/services/SpotifyPlayerService'
 import { CrossTabLock, TabLockStatus } from '@/utils/crossTabLock'
+import { addNotification } from '@/stores/notifications.svelte'
 
 export const RECONCILE_DELAY_MS = 400
 export const POLL_INTERVAL_MS = 5000
@@ -146,6 +147,8 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       delete spotifyState.deviceId
       spotifyState.devices = []
       spotifyState.tabLockStatus = TabLockStatus.Pending
+      spotifyState.isLoadingDevices = false
+      spotifyState.transferringDeviceId = null
     }
   }
 
@@ -291,10 +294,15 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     }
   }
 
-  private async retrieveDevices(): Promise<void> {
-    const availableDevices = await this.apiClient.availableDevices()
-    if (availableDevices?.length) {
-      spotifyState.devices = availableDevices
+  async refreshDevices(): Promise<void> {
+    spotifyState.isLoadingDevices = true
+    try {
+      const availableDevices = await this.apiClient.availableDevices()
+      spotifyState.devices = availableDevices ?? []
+    } catch (err) {
+      this.logger.error('Failed to retrieve Spotify devices:', err)
+    } finally {
+      spotifyState.isLoadingDevices = false
     }
   }
 
@@ -303,7 +311,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.syncPlayerVolume().catch((err) => {
       this.logger.warn('Failed to sync Spotify SDK volume:', err)
     })
-    this.retrieveDevices().catch((err) => {
+    this.refreshDevices().catch((err) => {
       this.logger.error('Failed to retrieve Spotify devices:', err)
     })
   }
@@ -336,10 +344,50 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.syncPlaybackLoop()
   }
 
+  private getFallbackDeviceId(): string | undefined {
+    if (this.isPlayerActive) {
+      return undefined
+    }
+    const hasActiveDevice = spotifyState.devices.some(
+      (device) => device.is_active
+    )
+    return hasActiveDevice ? undefined : spotifyState.deviceId
+  }
+
   async activateDevice(deviceIdToActivate: string) {
-    const result =
-      await this.apiClient.transferPlaybackDevice(deviceIdToActivate)
-    if (result) {
+    if (spotifyState.transferringDeviceId) {
+      return
+    }
+
+    const targetDevice = spotifyState.devices.find(
+      (device) => device.id === deviceIdToActivate
+    )
+    if (targetDevice?.is_restricted) {
+      this.logger.warn(
+        `Cannot transfer playback to restricted device: ${targetDevice.name}`
+      )
+      return
+    }
+
+    const transferErrorMessage = targetDevice
+      ? `Failed to switch playback to ${targetDevice.name}`
+      : 'Failed to switch Spotify playback device'
+
+    spotifyState.transferringDeviceId = deviceIdToActivate
+    try {
+      const shouldPlay = this.state.playback.isPlaying
+      const result = await this.apiClient.transferPlaybackDevice(
+        deviceIdToActivate,
+        shouldPlay
+      )
+      if (!result) {
+        this.logger.error(
+          `Failed to transfer playback to device ${deviceIdToActivate}`
+        )
+        addNotification(transferErrorMessage, 'error')
+        return
+      }
+
       this.logger.log(`Playback device transferred to ${deviceIdToActivate}`)
       if (spotifyState.deviceId === deviceIdToActivate) {
         this.isPlayerActive = true
@@ -353,18 +401,32 @@ export class SpotifyController extends BaseMusicController implements ILogger {
         ...device,
         is_active: device.id === deviceIdToActivate,
       }))
+    } catch (error) {
+      this.logger.error(
+        `Failed to transfer playback to device ${deviceIdToActivate}:`,
+        error
+      )
+      addNotification(transferErrorMessage, 'error')
+    } finally {
+      spotifyState.transferringDeviceId = null
     }
   }
 
   async playItem(mediaItem: Playlist | Album | Track, context?: PlayContext) {
     this.logger.log('Playing item:', mediaItem.title, mediaItem)
-    if (mediaItem.type === 'track' && context?.contextUri) {
-      await this.apiClient.play({
-        context_uri: context.contextUri,
-        offset: { uri: mediaItem.uri },
-      })
+    const targetDeviceId = this.getFallbackDeviceId()
+    const playTarget =
+      mediaItem.type === 'track' && context?.contextUri
+        ? {
+            context_uri: context.contextUri,
+            offset: { uri: mediaItem.uri },
+          }
+        : mediaItem.uri
+
+    if (targetDeviceId) {
+      await this.apiClient.play(playTarget, targetDeviceId)
     } else {
-      await this.apiClient.play(mediaItem.uri)
+      await this.apiClient.play(playTarget)
     }
     if (!this.isPlayerActive) {
       this.state.playback.isPlaying = true
@@ -384,7 +446,12 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     if (this.isPlayerActive) {
       await this.playerService.resume()
     } else {
-      await this.apiClient.play()
+      const targetDeviceId = this.getFallbackDeviceId()
+      if (targetDeviceId) {
+        await this.apiClient.play(undefined, targetDeviceId)
+      } else {
+        await this.apiClient.play()
+      }
     }
     await super.play()
   }
@@ -475,6 +542,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
   async syncState() {
     this.logger.log('Syncing Spotify state')
     const syncVersion = ++this.stateVersion
+    const devicesPromise = this.refreshDevices()
     try {
       const handledByPlayer =
         this.isPlayerActive && this.playerService.hasPlayer()
@@ -486,6 +554,8 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       this.updatePolling()
     } catch (error) {
       this.logger.warn('Failed to sync Spotify state', error)
+    } finally {
+      await devicesPromise
     }
   }
 

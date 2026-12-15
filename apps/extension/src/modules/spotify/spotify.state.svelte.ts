@@ -9,10 +9,14 @@ type SpotifyState = {
   deviceId?: string // Device ID of Web SDK Player
   isPanelOpen: boolean
   tabLockStatus: TabLockStatus
+  isLoadingDevices: boolean
+  transferringDeviceId: string | null
 }
 
 export const spotifyState = $state<SpotifyState>({
   devices: [],
   isPanelOpen: false,
   tabLockStatus: TabLockStatus.Pending,
+  isLoadingDevices: false,
+  transferringDeviceId: null,
 })
