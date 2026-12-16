@@ -5,6 +5,7 @@ import { tracks } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import { devices } from '@/fixtures/spotify/devices'
 import { createTestTarget, mountMusicPlayer } from '@/test-utils/musicplayer'
+import { scrollViewportToBottom } from '@melledijkstra/ui/testing'
 import MusicPlayer from './MusicPlayer.svelte'
 
 describe('MusicPlayer (pure presentational component)', () => {
@@ -228,24 +229,6 @@ describe('MusicPlayer (pure presentational component)', () => {
     })
     flushSync()
     return () => unmount(component)
-  }
-
-  function scrollViewportToBottom(viewport: HTMLElement) {
-    Object.defineProperty(viewport, 'clientHeight', {
-      value: 400,
-      configurable: true,
-    })
-    Object.defineProperty(viewport, 'scrollHeight', {
-      value: 1000,
-      configurable: true,
-    })
-    Object.defineProperty(viewport, 'scrollTop', {
-      value: 560,
-      configurable: true,
-      writable: true,
-    })
-    viewport.dispatchEvent(new Event('scroll'))
-    flushSync()
   }
 
   it('auto-fetches playlists and tracks on scroll end only when hasMore && !isFetchingMore && !error', () => {
