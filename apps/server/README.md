@@ -19,7 +19,7 @@ pnpm --filter @odysea/server migrate
 
 ## Configuration
 
-Copy `.env.example` to `apps/server/.env` or to the repo root `.env` (both `start.sh` and `pnpm --filter @odysea/server migrate` load `apps/server/.env` first and fall back to the repo-root `.env`, without overriding existing environment variables such as those injected by `webapp@odysea.service`):
+Copy `.env.example` to `apps/server/.env` (loaded by both `start.sh` and `pnpm --filter @odysea/server migrate` without overriding existing environment variables such as `DATA_DIR` injected by `webapp@odysea.service`):
 
 | Variable        | Default                                               | Description                                                                    |
 | --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
