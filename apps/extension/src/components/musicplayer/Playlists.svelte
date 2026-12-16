@@ -1,22 +1,22 @@
 <script lang="ts">
-  import { Button } from '@melledijkstra/ui/svelte'
   import type { Playlist } from 'MusicPlayer'
+  import ListFooter from './ListFooter.svelte'
   import PlaylistItem from './PlaylistItem.svelte'
 
   const {
     playlists,
     selectedPlaylistId,
-    hasMore = false,
     isFetchingMore = false,
-    onLoadMore,
+    error = null,
+    onRetry,
     onPlaylistSelected,
     onPlaylistPlay,
   }: {
     playlists: Playlist[]
     selectedPlaylistId?: string
-    hasMore?: boolean
     isFetchingMore?: boolean
-    onLoadMore?: () => void
+    error?: string | null
+    onRetry?: () => void
     onPlaylistSelected: (playlist: Playlist) => void
     onPlaylistPlay: (playlist: Playlist) => void
   } = $props()
@@ -35,17 +35,7 @@
       </li>
     {/each}
   </ul>
-  {#if hasMore && onLoadMore}
-    <div class="flex justify-center p-2">
-      <Button
-        class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 disabled:opacity-50 rounded-sm disabled:cursor-default transition"
-        disabled={isFetchingMore}
-        onclick={onLoadMore}
-      >
-        {isFetchingMore ? 'Loading...' : 'Load more'}
-      </Button>
-    </div>
-  {/if}
+  <ListFooter {isFetchingMore} {error} {onRetry} />
 {:else}
   <p class="p-4 text-sm text-center text-white/70">No playlists found</p>
 {/if}

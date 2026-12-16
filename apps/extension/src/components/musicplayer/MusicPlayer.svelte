@@ -113,6 +113,31 @@
       search?.onSelectPlaylist?.(item)
     }
   }
+
+  function maybeLoadMore<T>(list: PaginatedListProps<T>) {
+    if (
+      !list.isLoading &&
+      list.hasMore &&
+      !list.isFetchingMore &&
+      !list.error
+    ) {
+      list.onLoadMore?.()
+    }
+  }
+
+  function getInlineRetry<T>(list: PaginatedListProps<T>) {
+    return list.hasMore ? (list.onLoadMore ?? list.onRetry) : list.onRetry
+  }
+
+  function handlePlaylistsReachEnd() {
+    maybeLoadMore(playlists)
+  }
+
+  function handleTracksReachEnd() {
+    if (playlists.selected) {
+      maybeLoadMore(tracks)
+    }
+  }
 </script>
 
 {#snippet errorState(label: string, message: string, onRetry?: () => void)}
@@ -185,24 +210,32 @@
       />
     </div>
   {/if}
-  <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
+  <ScrollArea
+    scrollbarClasses="bg-transparent"
+    orientation="vertical"
+    onReachEnd={handlePlaylistsReachEnd}
+  >
     {#if playlists.isLoading}
       <ListSkeleton amount={20} />
-    {:else if playlists.error}
+    {:else if playlists.error && !playlists.items.length}
       {@render errorState('playlists', playlists.error, playlists.onRetry)}
     {:else}
       <Playlists
         playlists={playlists.items}
         selectedPlaylistId={playlists.selected?.id}
-        hasMore={playlists.hasMore}
         isFetchingMore={playlists.isFetchingMore}
-        onLoadMore={playlists.onLoadMore}
+        error={playlists.error}
+        onRetry={getInlineRetry(playlists)}
         onPlaylistPlay={(playlist) => playlists.onPlay?.(playlist)}
         onPlaylistSelected={(playlist) => playlists.onSelect?.(playlist)}
       />
     {/if}
   </ScrollArea>
-  <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
+  <ScrollArea
+    scrollbarClasses="bg-transparent"
+    orientation="vertical"
+    onReachEnd={handleTracksReachEnd}
+  >
     {#if !playlists.selected}
       <div
         class="flex flex-col items-center justify-center h-full p-6 text-center text-white/60"
@@ -211,16 +244,16 @@
       </div>
     {:else if tracks.isLoading}
       <ListSkeleton amount={20} />
-    {:else if tracks.error}
+    {:else if tracks.error && !tracks.items.length}
       {@render errorState('tracks', tracks.error, tracks.onRetry)}
     {:else}
       <TrackList
         tracks={tracks.items}
         currentTrackUri={playback.state.currentItem?.uri}
         isPlaying={playback.state.isPlaying}
-        hasMore={tracks.hasMore}
         isFetchingMore={tracks.isFetchingMore}
-        onLoadMore={tracks.onLoadMore}
+        error={tracks.error}
+        onRetry={getInlineRetry(tracks)}
         onTrackSelected={(track) => tracks.onSelect?.(track)}
       />
     {/if}

@@ -1,25 +1,26 @@
 <script lang="ts">
   import { Assets } from '@/constants'
   import { mdiVolumeHigh } from '@mdi/js'
-  import { Button, Icon } from '@melledijkstra/ui/svelte'
+  import { Icon } from '@melledijkstra/ui/svelte'
   import type { Track } from 'MusicPlayer'
   import { millisecondsToTime } from '@melledijkstra/toolbox'
+  import ListFooter from './ListFooter.svelte'
 
   const {
     tracks,
     currentTrackUri,
     isPlaying = false,
-    hasMore = false,
     isFetchingMore = false,
-    onLoadMore,
+    error = null,
+    onRetry,
     onTrackSelected,
   }: {
     tracks: Track[]
     currentTrackUri?: string
     isPlaying?: boolean
-    hasMore?: boolean
     isFetchingMore?: boolean
-    onLoadMore?: () => void
+    error?: string | null
+    onRetry?: () => void
     onTrackSelected: (track: Track) => void
   } = $props()
 </script>
@@ -72,17 +73,7 @@
       </li>
     {/each}
   </ul>
-  {#if hasMore && onLoadMore}
-    <div class="flex justify-center p-2">
-      <Button
-        class="px-3 py-1.5 text-xs bg-white/10 hover:bg-white/20 disabled:opacity-50 rounded-sm disabled:cursor-default transition"
-        disabled={isFetchingMore}
-        onclick={onLoadMore}
-      >
-        {isFetchingMore ? 'Loading...' : 'Load more'}
-      </Button>
-    </div>
-  {/if}
+  <ListFooter {isFetchingMore} {error} {onRetry} />
 {:else}
   <p class="p-4 text-sm text-center text-white/70">No tracks found</p>
 {/if}
