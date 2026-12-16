@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Assets } from '@/constants'
   import { mdiVolumeHigh } from '@mdi/js'
   import { Button, Icon } from '@melledijkstra/ui/svelte'
   import type { Track } from 'MusicPlayer'
@@ -35,7 +36,7 @@
   >
     <img
       class="size-10 aspect-square object-cover rounded-xs shrink-0"
-      src={track.coverArtUrl || '/icons/album-cover-placeholder.png'}
+      src={track.coverArtUrl || Assets.ALBUM_COVER_PLACEHOLDER}
       alt="Track cover"
     />
     <div class="ml-2 overflow-hidden flex-1 min-w-0">

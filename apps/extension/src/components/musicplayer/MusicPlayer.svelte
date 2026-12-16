@@ -13,6 +13,7 @@
     SearchBar,
     type SearchBarItemSnippetProps,
   } from '@melledijkstra/ui/svelte'
+  import { Assets } from '@/constants'
   import TrackList from './TrackList.svelte'
 
   export type MusicPlayerSearchItem = Track | Playlist
@@ -137,7 +138,7 @@
   <div class="flex items-center gap-2.5 min-w-0">
     <img
       class="size-9 aspect-square object-cover rounded-xs shrink-0"
-      src={item.coverArtUrl || '/icons/album-cover-placeholder.png'}
+      src={item.coverArtUrl || Assets.ALBUM_COVER_PLACEHOLDER}
       alt="{item.title} cover"
     />
     <div class="min-w-0 flex-1 flex flex-col">
@@ -158,7 +159,7 @@
 <div
   class={[
     'grid grid-cols-2 music-player w-full h-full overflow-hidden',
-    search && 'music-player--with-search',
+    search ? 'music-player--with-search' : '',
   ]}
 >
   {#if search}

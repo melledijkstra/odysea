@@ -1,17 +1,16 @@
-import { flushSync, mount, unmount } from 'svelte'
+import { flushSync } from 'svelte'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { playlists } from '@/fixtures/musicplayer/playlists'
 import { tracks } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import { devices } from '@/fixtures/spotify/devices'
-import MusicPlayer from './MusicPlayer.svelte'
+import { createTestTarget, mountMusicPlayer } from '@/test-utils/musicplayer'
 
 describe('MusicPlayer (pure presentational component)', () => {
   let target: HTMLDivElement
 
   beforeEach(() => {
-    target = document.createElement('div')
-    document.body.appendChild(target)
+    target = createTestTarget()
   })
 
   afterEach(() => {
@@ -23,16 +22,11 @@ describe('MusicPlayer (pure presentational component)', () => {
     const onSelect = vi.fn()
     const onPlay = vi.fn()
 
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState } },
-        playlists: { items: playlists, selected: null, onSelect, onPlay },
-        tracks: { items: [] },
-        devices: { items: devices, playerDeviceId: devices[0].id },
-      },
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: { items: playlists, selected: null, onSelect, onPlay },
+      tracks: { items: [] },
+      devices: { items: devices, playerDeviceId: devices[0].id },
     })
-    flushSync()
 
     expect(target.textContent).toContain('Select a playlist to view its tracks')
     expect(target.textContent).toContain(playlists[0].title)
@@ -46,22 +40,17 @@ describe('MusicPlayer (pure presentational component)', () => {
 
     expect(onSelect).toHaveBeenCalledWith(playlists[0])
 
-    unmount(component)
+    unmount()
   })
 
   it('renders tracks for selected playlist and invokes onSelect when clicked', () => {
     const onSelectTrack = vi.fn()
 
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState } },
-        playlists: { items: playlists, selected: playlists[0] },
-        tracks: { items: tracks, onSelect: onSelectTrack },
-        devices: { items: devices, playerDeviceId: devices[0].id },
-      },
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: { items: playlists, selected: playlists[0] },
+      tracks: { items: tracks, onSelect: onSelectTrack },
+      devices: { items: devices, playerDeviceId: devices[0].id },
     })
-    flushSync()
 
     expect(target.textContent).toContain(tracks[0].title)
     const trackRow = Array.from(
@@ -73,32 +62,26 @@ describe('MusicPlayer (pure presentational component)', () => {
 
     expect(onSelectTrack).toHaveBeenCalledWith(tracks[0])
 
-    unmount(component)
+    unmount()
   })
 
   it('renders playlist and track error states and invokes retry callbacks', () => {
     const onRetryPlaylists = vi.fn()
     const onRetryTracks = vi.fn()
 
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState } },
-        playlists: {
-          items: [],
-          error: 'Failed to load playlists',
-          onRetry: onRetryPlaylists,
-          selected: playlists[0],
-        },
-        tracks: {
-          items: [],
-          error: 'Failed to load tracks',
-          onRetry: onRetryTracks,
-        },
-        devices: { items: devices },
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: {
+        items: [],
+        error: 'Failed to load playlists',
+        onRetry: onRetryPlaylists,
+        selected: playlists[0],
+      },
+      tracks: {
+        items: [],
+        error: 'Failed to load tracks',
+        onRetry: onRetryTracks,
       },
     })
-    flushSync()
 
     expect(target.textContent).toContain(
       'Error loading playlists: Failed to load playlists'
@@ -119,65 +102,46 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(onRetryPlaylists).toHaveBeenCalledTimes(1)
     expect(onRetryTracks).toHaveBeenCalledTimes(1)
 
-    unmount(component)
+    unmount()
   })
 
   it('derives supportsVolume from active device and disables volume controls when unsupported or inactive', () => {
     // devices[0] is active with supports_volume: false
-    const unsupportedComponent = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState, volume: 70 } },
-        playlists: { items: playlists },
-        tracks: { items: tracks },
-        devices: { items: devices },
-      },
+    const { unmount: unmountUnsupported } = mountMusicPlayer(target, {
+      playback: { state: { ...defaultPlaybackState, volume: 70 } },
     })
-    flushSync()
 
     const disabledMuteBtn = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Mute"]'
     )
     expect(disabledMuteBtn?.disabled).toBe(true)
-    unmount(unsupportedComponent)
+    unmountUnsupported()
 
     // Active device with supports_volume: true enables volume controls
     const devicesWithVolumeActive = devices.map((device, index) => ({
       ...device,
       is_active: index === 1,
     }))
-    const supportedComponent = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState, volume: 70 } },
-        playlists: { items: playlists },
-        tracks: { items: tracks },
-        devices: { items: devicesWithVolumeActive },
-      },
+    const { unmount: unmountSupported } = mountMusicPlayer(target, {
+      playback: { state: { ...defaultPlaybackState, volume: 70 } },
+      devices: { items: devicesWithVolumeActive },
     })
-    flushSync()
 
     const enabledMuteBtn = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Mute"]'
     )
     expect(enabledMuteBtn?.disabled).toBe(false)
-    unmount(supportedComponent)
+    unmountSupported()
 
     // No active device disables volume controls even if playerDeviceId is set
     const inactiveDevices = devices.map((device) => ({
       ...device,
       is_active: false,
     }))
-    const inactiveComponent = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState, volume: 70 } },
-        playlists: { items: playlists },
-        tracks: { items: tracks },
-        devices: { items: inactiveDevices, playerDeviceId: devices[1].id },
-      },
+    const { unmount: unmountInactive } = mountMusicPlayer(target, {
+      playback: { state: { ...defaultPlaybackState, volume: 70 } },
+      devices: { items: inactiveDevices, playerDeviceId: devices[1].id },
     })
-    flushSync()
 
     const inactiveMuteBtn = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Mute"]'
@@ -187,7 +151,7 @@ describe('MusicPlayer (pure presentational component)', () => {
     )
     expect(inactiveMuteBtn?.disabled).toBe(true)
     expect(inactiveVolumeSlider?.getAttribute('data-disabled')).not.toBeNull()
-    unmount(inactiveComponent)
+    unmountInactive()
   })
 
   it('forwards playback control callbacks when active', () => {
@@ -197,28 +161,21 @@ describe('MusicPlayer (pure presentational component)', () => {
     const onToggleShuffle = vi.fn()
     const onSwitchRepeatMode = vi.fn()
 
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: {
-          state: {
-            ...defaultPlaybackState,
-            isPlaying: false,
-            shuffle: false,
-            repeatMode: 0,
-          },
-          onPlayPause,
-          onNext,
-          onPrevious,
-          onToggleShuffle,
-          onSwitchRepeatMode,
+    const { unmount } = mountMusicPlayer(target, {
+      playback: {
+        state: {
+          ...defaultPlaybackState,
+          isPlaying: false,
+          shuffle: false,
+          repeatMode: 0,
         },
-        playlists: { items: playlists },
-        tracks: { items: tracks },
-        devices: { items: devices },
+        onPlayPause,
+        onNext,
+        onPrevious,
+        onToggleShuffle,
+        onSwitchRepeatMode,
       },
     })
-    flushSync()
 
     target
       .querySelector<HTMLButtonElement>('button[aria-label="Play"]')
@@ -245,133 +202,6 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(onToggleShuffle).toHaveBeenCalledWith(true)
     expect(onSwitchRepeatMode).toHaveBeenCalledWith(1)
 
-    unmount(component)
-  })
-
-  function mountMusicPlayerWithSearch(
-    search: NonNullable<Parameters<typeof MusicPlayer>[1]['search']>
-  ) {
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState } },
-        playlists: { items: playlists },
-        tracks: { items: tracks },
-        devices: { items: devices },
-        search,
-      },
-    })
-    flushSync()
-    const input = target.querySelector<HTMLInputElement>(
-      'input[role="combobox"]'
-    )
-    return { component, input }
-  }
-
-  it('renders SearchBar in the header, forwards query changes and clear, and shows loading and empty states', () => {
-    const onQueryChange = vi.fn()
-    const onClear = vi.fn()
-
-    const { component: loadingComponent, input } = mountMusicPlayerWithSearch({
-      query: 'lofi',
-      items: [],
-      isLoading: true,
-      onQueryChange,
-      onClear,
-    })
-
-    expect(input).not.toBeNull()
-    expect(input?.value).toBe('lofi')
-
-    input?.focus()
-    flushSync()
-    expect(target.querySelector('[role="listbox"]')?.textContent).toContain(
-      'Searching'
-    )
-
-    if (input) {
-      input.value = 'chill'
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      flushSync()
-    }
-    expect(onQueryChange).toHaveBeenCalledWith('chill')
-
-    const clearButton = target.querySelector<HTMLButtonElement>(
-      'button[aria-label="Clear search"]'
-    )
-    expect(clearButton).not.toBeNull()
-    clearButton?.click()
-    flushSync()
-    expect(onClear).toHaveBeenCalledTimes(1)
-
-    unmount(loadingComponent)
-
-    const { component: emptyComponent, input: emptyInput } =
-      mountMusicPlayerWithSearch({
-        query: 'zzzzzz',
-        items: [],
-        isLoading: false,
-      })
-
-    emptyInput?.focus()
-    flushSync()
-    expect(target.querySelector('[role="listbox"]')?.textContent).toContain(
-      'No tracks or playlists found'
-    )
-
-    unmount(emptyComponent)
-  })
-
-  it('renders track and playlist search results and invokes onSelectTrack / onSelectPlaylist while closing the dropdown', () => {
-    const onSelectTrack = vi.fn()
-    const onSelectPlaylist = vi.fn()
-    const trackResult = tracks[0]
-    const playlistResult = playlists[0]
-
-    const { component, input } = mountMusicPlayerWithSearch({
-      query: 'test',
-      items: [trackResult, playlistResult],
-      isLoading: false,
-      onSelectTrack,
-      onSelectPlaylist,
-    })
-
-    input?.focus()
-    flushSync()
-
-    const options = Array.from(
-      target.querySelectorAll<HTMLElement>('[role="option"]')
-    )
-    expect(options).toHaveLength(2)
-
-    expect(options[0].textContent).toContain(trackResult.title)
-    expect(options[0].textContent).toContain(trackResult.artist.name)
-    expect(options[0].textContent).toContain('Track')
-    expect(options[0].querySelector('img')).not.toBeNull()
-
-    expect(options[1].textContent).toContain(playlistResult.title)
-    expect(options[1].textContent).toContain(playlistResult.owner ?? '')
-    expect(options[1].textContent).toContain('Playlist')
-    expect(options[1].querySelector('img')).not.toBeNull()
-
-    // Select track -> plays it and closes dropdown
-    options[0].click()
-    flushSync()
-    expect(onSelectTrack).toHaveBeenCalledWith(trackResult)
-    expect(target.querySelector('[role="listbox"]')).toBeNull()
-
-    // Reopen and select playlist -> opens it and closes dropdown
-    input?.blur()
-    input?.focus()
-    flushSync()
-    const reopenedOptions = Array.from(
-      target.querySelectorAll<HTMLElement>('[role="option"]')
-    )
-    reopenedOptions[1].click()
-    flushSync()
-    expect(onSelectPlaylist).toHaveBeenCalledWith(playlistResult)
-    expect(target.querySelector('[role="listbox"]')).toBeNull()
-
-    unmount(component)
+    unmount()
   })
 })

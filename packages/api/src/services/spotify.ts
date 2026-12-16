@@ -29,19 +29,20 @@ type SpotifyPagingObject<T> = {
 }
 
 function buildPaginationParams(
-  options?: SpotifyPaginationOptions
+  options?: SpotifyPaginationOptions,
+  params?: URLSearchParams
 ): URLSearchParams | undefined {
   if (options?.limit === undefined && options?.offset === undefined) {
-    return undefined
+    return params
   }
-  const params = new URLSearchParams()
+  const result = params ?? new URLSearchParams()
   if (options.limit !== undefined) {
-    params.set('limit', String(options.limit))
+    result.set('limit', String(options.limit))
   }
   if (options.offset !== undefined) {
-    params.set('offset', String(options.offset))
+    result.set('offset', String(options.offset))
   }
-  return params
+  return result
 }
 
 function isPlayableTrack(track: Track | null | undefined): track is Track {
@@ -247,12 +248,7 @@ export class SpotifyApiClient extends TokenBaseClient {
     const params = new URLSearchParams()
     params.set('q', trimmedQuery)
     params.set('type', types.join(','))
-    const paginationParams = buildPaginationParams(options)
-    if (paginationParams) {
-      for (const [key, value] of paginationParams) {
-        params.set(key, value)
-      }
-    }
+    buildPaginationParams(options, params)
     if (options?.market) {
       params.set('market', options.market)
     }

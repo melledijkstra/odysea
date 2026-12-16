@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Assets } from '@/constants'
   import {
     mdiPause,
     mdiPlay,
@@ -214,8 +215,7 @@
       <img
         draggable="false"
         class="size-15 aspect-square rounded-sm"
-        src={mediaItem?.album?.coverArtUrl ??
-          '/icons/album-cover-placeholder.png'}
+        src={mediaItem?.album?.coverArtUrl ?? Assets.ALBUM_COVER_PLACEHOLDER}
         alt={mediaItem?.title ?? 'Track cover'}
       />
       <div class="flex flex-col ml-2 justify-center overflow-hidden">
