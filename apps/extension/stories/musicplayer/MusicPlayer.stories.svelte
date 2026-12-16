@@ -12,12 +12,10 @@
     title: 'Music Player/MusicPlayer',
     component: MusicPlayer,
     args: {
-      playbackState: { ...defaultPlaybackState },
-      playlists,
-      selectedPlaylist: playlists[0],
-      tracks,
-      devices,
-      deviceId: devices[0].id,
+      playback: { state: { ...defaultPlaybackState } },
+      playlists: { items: playlists, selected: playlists[0] },
+      tracks: { items: tracks },
+      devices: { items: devices, playerDeviceId: devices[0].id },
     },
   })
 </script>
@@ -41,41 +39,49 @@
     <Panel nopadding size="large">
       <MusicPlayer
         {...args}
-        playbackState={interactivePlayback}
-        {selectedPlaylist}
-        onSelectPlaylist={(playlist) => {
-          selectedPlaylist = playlist
+        playback={{
+          state: interactivePlayback,
+          onPlayPause: () => {
+            interactivePlayback = {
+              ...interactivePlayback,
+              isPlaying: !interactivePlayback.isPlaying,
+            }
+          },
+          onSeek: (positionMs) => {
+            interactivePlayback = {
+              ...interactivePlayback,
+              position_ms: positionMs,
+            }
+          },
+          onVolumeChange: (volume) => {
+            interactivePlayback = {
+              ...interactivePlayback,
+              volume,
+            }
+          },
+          onToggleShuffle: (shuffle) => {
+            interactivePlayback = {
+              ...interactivePlayback,
+              shuffle,
+            }
+          },
+          onSwitchRepeatMode: (repeatMode) => {
+            interactivePlayback = {
+              ...interactivePlayback,
+              repeatMode,
+            }
+          },
         }}
-        onSelectTrack={handleSelectTrack}
-        onPlayPause={() => {
-          interactivePlayback = {
-            ...interactivePlayback,
-            isPlaying: !interactivePlayback.isPlaying,
-          }
+        playlists={{
+          ...args.playlists,
+          selected: selectedPlaylist,
+          onSelect: (playlist) => {
+            selectedPlaylist = playlist
+          },
         }}
-        onSeek={(positionMs) => {
-          interactivePlayback = {
-            ...interactivePlayback,
-            position_ms: positionMs,
-          }
-        }}
-        onVolumeChange={(volume) => {
-          interactivePlayback = {
-            ...interactivePlayback,
-            volume,
-          }
-        }}
-        onToggleShuffle={(shuffle) => {
-          interactivePlayback = {
-            ...interactivePlayback,
-            shuffle,
-          }
-        }}
-        onSwitchRepeatMode={(repeatMode) => {
-          interactivePlayback = {
-            ...interactivePlayback,
-            repeatMode,
-          }
+        tracks={{
+          ...args.tracks,
+          onSelect: handleSelectTrack,
         }}
       />
     </Panel>
@@ -85,8 +91,8 @@
 <Story
   name="Loading"
   args={{
-    isLoadingPlaylists: true,
-    isLoadingTracks: true,
+    playlists: { items: playlists, selected: playlists[0], isLoading: true },
+    tracks: { items: tracks, isLoading: true },
   }}
 >
   {#snippet template(args)}
@@ -99,13 +105,14 @@
 <Story
   name="No Active Device"
   args={{
-    playbackState: {
-      ...defaultPlaybackState,
-      currentItem: undefined,
-      isPlaying: false,
+    playback: {
+      state: {
+        ...defaultPlaybackState,
+        currentItem: undefined,
+        isPlaying: false,
+      },
     },
-    devices: [],
-    deviceId: undefined,
+    devices: { items: [], playerDeviceId: undefined },
   }}
 >
   {#snippet template(args)}

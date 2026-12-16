@@ -20,20 +20,16 @@ describe('MusicPlayer (pure presentational component)', () => {
   })
 
   it('renders playlists, prompt when no playlist is selected, and forwards playlist selection callbacks', () => {
-    const onSelectPlaylist = vi.fn()
-    const onPlayPlaylist = vi.fn()
+    const onSelect = vi.fn()
+    const onPlay = vi.fn()
 
     const component = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: { ...defaultPlaybackState },
-        playlists,
-        tracks: [],
-        selectedPlaylist: null,
-        devices,
-        deviceId: devices[0].id,
-        onSelectPlaylist,
-        onPlayPlaylist,
+        playback: { state: { ...defaultPlaybackState } },
+        playlists: { items: playlists, selected: null, onSelect, onPlay },
+        tracks: { items: [] },
+        devices: { items: devices, playerDeviceId: devices[0].id },
       },
     })
     flushSync()
@@ -48,24 +44,21 @@ describe('MusicPlayer (pure presentational component)', () => {
     playlistButton?.click()
     flushSync()
 
-    expect(onSelectPlaylist).toHaveBeenCalledWith(playlists[0])
+    expect(onSelect).toHaveBeenCalledWith(playlists[0])
 
     unmount(component)
   })
 
-  it('renders tracks for selectedPlaylist and invokes onSelectTrack when clicked', () => {
+  it('renders tracks for selected playlist and invokes onSelect when clicked', () => {
     const onSelectTrack = vi.fn()
 
     const component = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: { ...defaultPlaybackState },
-        playlists,
-        selectedPlaylist: playlists[0],
-        tracks,
-        devices,
-        deviceId: devices[0].id,
-        onSelectTrack,
+        playback: { state: { ...defaultPlaybackState } },
+        playlists: { items: playlists, selected: playlists[0] },
+        tracks: { items: tracks, onSelect: onSelectTrack },
+        devices: { items: devices, playerDeviceId: devices[0].id },
       },
     })
     flushSync()
@@ -90,15 +83,19 @@ describe('MusicPlayer (pure presentational component)', () => {
     const component = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: { ...defaultPlaybackState },
-        playlists: [],
-        playlistsError: 'Failed to load playlists',
-        onRetryPlaylists,
-        selectedPlaylist: playlists[0],
-        tracks: [],
-        tracksError: 'Failed to load tracks',
-        onRetryTracks,
-        devices,
+        playback: { state: { ...defaultPlaybackState } },
+        playlists: {
+          items: [],
+          error: 'Failed to load playlists',
+          onRetry: onRetryPlaylists,
+          selected: playlists[0],
+        },
+        tracks: {
+          items: [],
+          error: 'Failed to load tracks',
+          onRetry: onRetryTracks,
+        },
+        devices: { items: devices },
       },
     })
     flushSync()
@@ -130,10 +127,10 @@ describe('MusicPlayer (pure presentational component)', () => {
     const unsupportedComponent = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: { ...defaultPlaybackState, volume: 70 },
-        playlists,
-        tracks,
-        devices,
+        playback: { state: { ...defaultPlaybackState, volume: 70 } },
+        playlists: { items: playlists },
+        tracks: { items: tracks },
+        devices: { items: devices },
       },
     })
     flushSync()
@@ -152,10 +149,10 @@ describe('MusicPlayer (pure presentational component)', () => {
     const supportedComponent = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: { ...defaultPlaybackState, volume: 70 },
-        playlists,
-        tracks,
-        devices: devicesWithVolumeActive,
+        playback: { state: { ...defaultPlaybackState, volume: 70 } },
+        playlists: { items: playlists },
+        tracks: { items: tracks },
+        devices: { items: devicesWithVolumeActive },
       },
     })
     flushSync()
@@ -169,28 +166,30 @@ describe('MusicPlayer (pure presentational component)', () => {
 
   it('forwards playback control callbacks when active', () => {
     const onPlayPause = vi.fn()
-    const onNextTrack = vi.fn()
-    const onPreviousTrack = vi.fn()
+    const onNext = vi.fn()
+    const onPrevious = vi.fn()
     const onToggleShuffle = vi.fn()
     const onSwitchRepeatMode = vi.fn()
 
     const component = mount(MusicPlayer, {
       target,
       props: {
-        playbackState: {
-          ...defaultPlaybackState,
-          isPlaying: false,
-          shuffle: false,
-          repeatMode: 0,
+        playback: {
+          state: {
+            ...defaultPlaybackState,
+            isPlaying: false,
+            shuffle: false,
+            repeatMode: 0,
+          },
+          onPlayPause,
+          onNext,
+          onPrevious,
+          onToggleShuffle,
+          onSwitchRepeatMode,
         },
-        playlists,
-        tracks,
-        devices,
-        onPlayPause,
-        onNextTrack,
-        onPreviousTrack,
-        onToggleShuffle,
-        onSwitchRepeatMode,
+        playlists: { items: playlists },
+        tracks: { items: tracks },
+        devices: { items: devices },
       },
     })
     flushSync()
@@ -215,8 +214,8 @@ describe('MusicPlayer (pure presentational component)', () => {
     flushSync()
 
     expect(onPlayPause).toHaveBeenCalledTimes(1)
-    expect(onNextTrack).toHaveBeenCalledTimes(1)
-    expect(onPreviousTrack).toHaveBeenCalledTimes(1)
+    expect(onNext).toHaveBeenCalledTimes(1)
+    expect(onPrevious).toHaveBeenCalledTimes(1)
     expect(onToggleShuffle).toHaveBeenCalledWith(true)
     expect(onSwitchRepeatMode).toHaveBeenCalledWith(1)
 

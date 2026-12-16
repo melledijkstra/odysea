@@ -106,49 +106,57 @@
     </div>
   {:else}
     <MusicPlayer
-      {playbackState}
-      {playlists}
-      isLoadingPlaylists={playlistsQuery.isPending}
-      playlistsError={playlistsQuery.isError
-        ? (playlistsQuery.error?.message ?? 'Unknown error')
-        : null}
-      hasMorePlaylists={playlistsQuery.hasNextPage}
-      isFetchingMorePlaylists={playlistsQuery.isFetchingNextPage}
-      onRetryPlaylists={() => playlistsQuery.refetch()}
-      onLoadMorePlaylists={() => playlistsQuery.fetchNextPage()}
-      {selectedPlaylist}
-      onSelectPlaylist={(playlist) => {
-        selectedPlaylist = playlist
+      playback={{
+        state: playbackState,
+        onPlayPause: handlePlayPause,
+        onPrevious: () => controller.previous(),
+        onNext: () => controller.next(),
+        onSeek: (positionMs) => controller.seek(positionMs),
+        onVolumeChange: (volume) => controller.setVolume(volume),
+        onToggleShuffle: (shuffle) => controller.toggleShuffle(shuffle),
+        onSwitchRepeatMode: (mode) => controller.switchRepeatMode(mode),
       }}
-      onPlayPlaylist={(playlist) => controller.playItem(playlist)}
-      {tracks}
-      isLoadingTracks={tracksQuery.isPending}
-      tracksError={tracksQuery.isError
-        ? (tracksQuery.error?.message ?? 'Unknown error')
-        : null}
-      hasMoreTracks={tracksQuery.hasNextPage}
-      isFetchingMoreTracks={tracksQuery.isFetchingNextPage}
-      onRetryTracks={() => tracksQuery.refetch()}
-      onLoadMoreTracks={() => tracksQuery.fetchNextPage()}
-      onSelectTrack={handleSelectTrack}
-      onPlayPause={handlePlayPause}
-      onPreviousTrack={() => controller.previous()}
-      onNextTrack={() => controller.next()}
-      onSeek={(positionMs) => controller.seek(positionMs)}
-      onVolumeChange={(volume) => controller.setVolume(volume)}
-      onToggleShuffle={(shuffle) => controller.toggleShuffle(shuffle)}
-      onSwitchRepeatMode={(mode) => controller.switchRepeatMode(mode)}
-      deviceId={spotifyState.deviceId}
-      devices={spotifyState.devices}
-      isLoadingDevices={spotifyState.isLoadingDevices}
-      transferringDeviceId={spotifyState.transferringDeviceId}
-      onActivateDevice={(targetDeviceId) =>
-        controller.activateDevice(targetDeviceId)}
-      onRefreshDevices={() => controller.refreshDevices()}
-      onDevicesOpenChange={(open) => {
-        if (open) {
-          controller.refreshDevices()
-        }
+      playlists={{
+        items: playlists,
+        isLoading: playlistsQuery.isPending,
+        error: playlistsQuery.isError
+          ? (playlistsQuery.error?.message ?? 'Unknown error')
+          : null,
+        hasMore: playlistsQuery.hasNextPage,
+        isFetchingMore: playlistsQuery.isFetchingNextPage,
+        onRetry: () => playlistsQuery.refetch(),
+        onLoadMore: () => playlistsQuery.fetchNextPage(),
+        selected: selectedPlaylist,
+        onSelect: (playlist) => {
+          selectedPlaylist = playlist
+        },
+        onPlay: (playlist) => controller.playItem(playlist),
+      }}
+      tracks={{
+        items: tracks,
+        isLoading: tracksQuery.isPending,
+        error: tracksQuery.isError
+          ? (tracksQuery.error?.message ?? 'Unknown error')
+          : null,
+        hasMore: tracksQuery.hasNextPage,
+        isFetchingMore: tracksQuery.isFetchingNextPage,
+        onRetry: () => tracksQuery.refetch(),
+        onLoadMore: () => tracksQuery.fetchNextPage(),
+        onSelect: handleSelectTrack,
+      }}
+      devices={{
+        items: spotifyState.devices,
+        playerDeviceId: spotifyState.deviceId,
+        isLoading: spotifyState.isLoadingDevices,
+        transferringDeviceId: spotifyState.transferringDeviceId,
+        onActivate: (targetDeviceId) =>
+          controller.activateDevice(targetDeviceId),
+        onRefresh: () => controller.refreshDevices(),
+        onOpenChange: (open) => {
+          if (open) {
+            controller.refreshDevices()
+          }
+        },
       }}
     />
   {/if}

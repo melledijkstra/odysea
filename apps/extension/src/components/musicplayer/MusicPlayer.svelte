@@ -7,82 +7,59 @@
   import ListSkeleton from './ListSkeleton.svelte'
   import { Button, ScrollArea } from '@melledijkstra/ui/svelte'
   import TrackList from './TrackList.svelte'
-  export type MusicPlayerProps = {
-    playbackState: PlaybackState
-    playlists: Playlist[]
-    isLoadingPlaylists?: boolean
-    playlistsError?: string | null
-    hasMorePlaylists?: boolean
-    isFetchingMorePlaylists?: boolean
-    onRetryPlaylists?: () => void
-    onLoadMorePlaylists?: () => void
-    selectedPlaylist?: Playlist | null
-    onSelectPlaylist?: (playlist: Playlist) => void
-    onPlayPlaylist?: (playlist: Playlist) => void
-    tracks: Track[]
-    isLoadingTracks?: boolean
-    tracksError?: string | null
-    hasMoreTracks?: boolean
-    isFetchingMoreTracks?: boolean
-    onRetryTracks?: () => void
-    onLoadMoreTracks?: () => void
-    onSelectTrack?: (track: Track) => void
-    onPlayPause?: () => void
-    onPreviousTrack?: () => void
-    onNextTrack?: () => void
-    onSeek?: (positionMs: number) => void
-    onVolumeChange?: (volume: number) => void
-    onToggleShuffle?: (shuffle: boolean) => void
-    onSwitchRepeatMode?: (mode: number) => void
-    devices: Device[]
-    deviceId?: string
-    isLoadingDevices?: boolean
-    transferringDeviceId?: string | null
-    onActivateDevice?: (deviceId: string) => void
-    onRefreshDevices?: () => void
-    onDevicesOpenChange?: (open: boolean) => void
+
+  export type PaginatedListProps<T> = {
+    items: T[]
+    isLoading?: boolean
+    error?: string | null
+    hasMore?: boolean
+    isFetchingMore?: boolean
+    onRetry?: () => void
+    onLoadMore?: () => void
   }
 
-  const {
-    playbackState,
-    playlists,
-    isLoadingPlaylists = false,
-    playlistsError = null,
-    hasMorePlaylists = false,
-    isFetchingMorePlaylists = false,
-    onRetryPlaylists,
-    onLoadMorePlaylists,
-    selectedPlaylist = null,
-    onSelectPlaylist,
-    onPlayPlaylist,
-    tracks,
-    isLoadingTracks = false,
-    tracksError = null,
-    hasMoreTracks = false,
-    isFetchingMoreTracks = false,
-    onRetryTracks,
-    onLoadMoreTracks,
-    onSelectTrack,
-    onPlayPause,
-    onPreviousTrack,
-    onNextTrack,
-    onSeek,
-    onVolumeChange,
-    onToggleShuffle,
-    onSwitchRepeatMode,
-    devices,
-    deviceId,
-    isLoadingDevices = false,
-    transferringDeviceId = null,
-    onActivateDevice,
-    onRefreshDevices,
-    onDevicesOpenChange,
-  }: MusicPlayerProps = $props()
+  export type MusicPlayerProps = {
+    playback: {
+      state: PlaybackState
+      onPlayPause?: () => void
+      onPrevious?: () => void
+      onNext?: () => void
+      onSeek?: (positionMs: number) => void
+      onVolumeChange?: (volume: number) => void
+      onToggleShuffle?: (shuffle: boolean) => void
+      onSwitchRepeatMode?: (mode: number) => void
+    }
+    playlists: PaginatedListProps<Playlist> & {
+      selected?: Playlist | null
+      onSelect?: (playlist: Playlist) => void
+      onPlay?: (playlist: Playlist) => void
+    }
+    tracks: PaginatedListProps<Track> & {
+      onSelect?: (track: Track) => void
+    }
+    devices: {
+      items: Device[]
+      playerDeviceId?: string
+      isLoading?: boolean
+      transferringDeviceId?: string | null
+      onActivate?: (deviceId: string) => void
+      onRefresh?: () => void
+      onOpenChange?: (open: boolean) => void
+    }
+  }
 
-  const activeDevice = $derived(devices.find((device) => device.is_active))
-  const hasActiveDevice = $derived(Boolean(activeDevice || deviceId))
+  const { playback, playlists, tracks, devices }: MusicPlayerProps = $props()
+
+  const activeDevice = $derived(
+    devices.items.find((device) => device.is_active)
+  )
+  const hasActiveDevice = $derived(
+    Boolean(activeDevice || devices.playerDeviceId)
+  )
   const supportsVolume = $derived(
-    activeDevice ? (activeDevice.supports_volume ?? true) : Boolean(deviceId)
+    activeDevice
+      ? (activeDevice.supports_volume ?? true)
+      : Boolean(devices.playerDeviceId)
   )
 </script>
 
@@ -106,67 +83,67 @@
   class="grid grid-cols-2 grid-rows-3 music-player w-full h-full overflow-hidden"
 >
   <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
-    {#if isLoadingPlaylists}
+    {#if playlists.isLoading}
       <ListSkeleton amount={20} />
-    {:else if playlistsError}
-      {@render errorState('playlists', playlistsError, onRetryPlaylists)}
+    {:else if playlists.error}
+      {@render errorState('playlists', playlists.error, playlists.onRetry)}
     {:else}
       <Playlists
-        {playlists}
-        selectedPlaylistId={selectedPlaylist?.id}
-        hasMore={hasMorePlaylists}
-        isFetchingMore={isFetchingMorePlaylists}
-        onLoadMore={onLoadMorePlaylists}
-        onPlaylistPlay={(playlist) => onPlayPlaylist?.(playlist)}
-        onPlaylistSelected={(playlist) => onSelectPlaylist?.(playlist)}
+        playlists={playlists.items}
+        selectedPlaylistId={playlists.selected?.id}
+        hasMore={playlists.hasMore}
+        isFetchingMore={playlists.isFetchingMore}
+        onLoadMore={playlists.onLoadMore}
+        onPlaylistPlay={(playlist) => playlists.onPlay?.(playlist)}
+        onPlaylistSelected={(playlist) => playlists.onSelect?.(playlist)}
       />
     {/if}
   </ScrollArea>
   <ScrollArea scrollbarClasses="bg-transparent" orientation="vertical">
-    {#if !selectedPlaylist}
+    {#if !playlists.selected}
       <div
         class="flex flex-col items-center justify-center h-full p-6 text-center text-white/60"
       >
         <p class="text-sm">Select a playlist to view its tracks</p>
       </div>
-    {:else if isLoadingTracks}
+    {:else if tracks.isLoading}
       <ListSkeleton amount={20} />
-    {:else if tracksError}
-      {@render errorState('tracks', tracksError, onRetryTracks)}
+    {:else if tracks.error}
+      {@render errorState('tracks', tracks.error, tracks.onRetry)}
     {:else}
       <TrackList
-        {tracks}
-        currentTrackUri={playbackState.currentItem?.uri}
-        isPlaying={playbackState.isPlaying}
-        hasMore={hasMoreTracks}
-        isFetchingMore={isFetchingMoreTracks}
-        onLoadMore={onLoadMoreTracks}
-        onTrackSelected={(track) => onSelectTrack?.(track)}
+        tracks={tracks.items}
+        currentTrackUri={playback.state.currentItem?.uri}
+        isPlaying={playback.state.isPlaying}
+        hasMore={tracks.hasMore}
+        isFetchingMore={tracks.isFetchingMore}
+        onLoadMore={tracks.onLoadMore}
+        onTrackSelected={(track) => tracks.onSelect?.(track)}
       />
     {/if}
   </ScrollArea>
   <Playback
     class="col-span-2"
-    {playbackState}
+    playbackState={playback.state}
     {hasActiveDevice}
     {supportsVolume}
-    {onPreviousTrack}
-    {onPlayPause}
-    {onNextTrack}
-    {onSeek}
-    {onVolumeChange}
-    {onToggleShuffle}
-    {onSwitchRepeatMode}
+    onPreviousTrack={playback.onPrevious}
+    onPlayPause={playback.onPlayPause}
+    onNextTrack={playback.onNext}
+    onSeek={playback.onSeek}
+    onVolumeChange={playback.onVolumeChange}
+    onToggleShuffle={playback.onToggleShuffle}
+    onSwitchRepeatMode={playback.onSwitchRepeatMode}
   />
   <Devices
     class="col-span-2"
-    playerDeviceId={deviceId}
-    {devices}
-    isLoading={isLoadingDevices}
-    {transferringDeviceId}
-    onActivate={(targetDeviceId) => onActivateDevice?.(targetDeviceId)}
-    onRefresh={onRefreshDevices}
-    onOpenChange={onDevicesOpenChange}
+    playerDeviceId={devices.playerDeviceId}
+    devices={devices.items}
+    isLoading={devices.isLoading}
+    transferringDeviceId={devices.transferringDeviceId}
+    onActivate={(targetDeviceId) => devices.onActivate?.(targetDeviceId)}
+    onRefresh={devices.onRefresh}
+    onOpenChange={devices.onOpenChange}
   />
 </div>
 
