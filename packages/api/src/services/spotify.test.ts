@@ -16,6 +16,7 @@ import {
   SPOTIFY_PLAYLIST_ITEMS_PAGE_FIXTURE,
   SPOTIFY_PLAYLISTS_PAGE_1_FIXTURE,
   SPOTIFY_PLAYLISTS_PAGE_2_FIXTURE,
+  SPOTIFY_SEARCH_RESPONSE_FIXTURE,
   SPOTIFY_TRACK_FIXTURE,
 } from '../fixtures/spotify'
 import { createMockResponse } from '../test-utils'
@@ -386,6 +387,78 @@ describe('SpotifyApiClient', () => {
           body: JSON.stringify({ uris: ['spotify:track:track-1'] }),
         })
       )
+    })
+  })
+
+  describe('search', () => {
+    it('queries /v1/search for tracks and playlists, filters null items, and returns paginated results', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          data: SPOTIFY_SEARCH_RESPONSE_FIXTURE,
+        })
+      )
+
+      const result = await client.search('lofi beats', ['track', 'playlist'], {
+        limit: 5,
+        offset: 0,
+        market: 'US',
+      })
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/search?q=lofi+beats&type=track%2Cplaylist&limit=5&offset=0&market=US',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer test-spotify-token',
+          }),
+        })
+      )
+      expect(result.tracks).toEqual({
+        items: [SPOTIFY_TRACK_FIXTURE],
+        total: 12,
+        limit: 5,
+        offset: 0,
+        next: SPOTIFY_SEARCH_RESPONSE_FIXTURE.tracks.next,
+        hasMore: true,
+      })
+      expect(result.playlists).toEqual({
+        items: [
+          SPOTIFY_PLAYLIST_FIXTURE,
+          SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE,
+        ],
+        total: 2,
+        limit: 5,
+        offset: 0,
+        next: null,
+        hasMore: false,
+      })
+    })
+
+    it('supports searching a single type and omits unselected sections', async () => {
+      fetchSpy.mockResolvedValue(
+        createMockResponse({
+          data: {
+            tracks: SPOTIFY_SEARCH_RESPONSE_FIXTURE.tracks,
+          },
+        })
+      )
+
+      const result = await client.search('chill', ['track'])
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.spotify.com/v1/search?q=chill&type=track',
+        expect.any(Object)
+      )
+      expect(result.tracks?.items).toEqual([SPOTIFY_TRACK_FIXTURE])
+      expect(result.playlists).toBeUndefined()
+    })
+
+    it('returns an empty object without calling fetch when query is blank or types is empty', async () => {
+      const blankResult = await client.search('   ', ['track', 'playlist'])
+      const emptyTypesResult = await client.search('jazz', [])
+
+      expect(blankResult).toEqual({})
+      expect(emptyTypesResult).toEqual({})
+      expect(fetchSpy).not.toHaveBeenCalled()
     })
   })
 })

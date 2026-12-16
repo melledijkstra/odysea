@@ -675,4 +675,63 @@ describe('SpotifyController', () => {
       expect(apiClient.play).toHaveBeenCalledWith(track.uri)
     })
   })
+
+  describe('search', () => {
+    it('transforms Spotify API search results into domain Track and Playlist items', async () => {
+      const { controller, apiClient } = createTestSubject()
+      apiClient.search.mockResolvedValue({
+        tracks: {
+          items: [apiTrackFixture],
+          total: 1,
+          limit: 5,
+          offset: 0,
+          next: null,
+          hasMore: false,
+        },
+        playlists: {
+          items: [playlistWithCoverFixture, playlistWithNullImagesFixture],
+          total: 2,
+          limit: 5,
+          offset: 0,
+          next: null,
+          hasMore: false,
+        },
+      })
+
+      const results = await controller.search('  sample  ', { limit: 5 })
+
+      expect(apiClient.search).toHaveBeenCalledWith(
+        'sample',
+        ['track', 'playlist'],
+        { limit: 5 }
+      )
+      expect(results.tracks).toHaveLength(1)
+      expect(results.tracks[0]).toMatchObject({
+        id: apiTrackFixture.id,
+        uri: apiTrackFixture.uri,
+        title: apiTrackFixture.name,
+        artist: { name: apiTrackFixture.artists[0].name },
+        type: 'track',
+      })
+      expect(results.playlists).toHaveLength(2)
+      expect(results.playlists[0]).toMatchObject({
+        id: playlistWithCoverFixture.id,
+        uri: playlistWithCoverFixture.uri,
+        title: playlistWithCoverFixture.name,
+        owner: playlistWithCoverFixture.owner.display_name,
+        coverArtUrl: 'https://example.com/playlist-cover.jpg',
+        type: 'playlist',
+      })
+      expect(results.playlists[1].coverArtUrl).toBeUndefined()
+    })
+
+    it('returns empty arrays without calling apiClient.search when query is blank', async () => {
+      const { controller, apiClient } = createTestSubject()
+
+      const results = await controller.search('   ')
+
+      expect(results).toEqual({ tracks: [], playlists: [] })
+      expect(apiClient.search).not.toHaveBeenCalled()
+    })
+  })
 })

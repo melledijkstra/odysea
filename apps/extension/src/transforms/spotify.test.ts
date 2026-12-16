@@ -125,6 +125,7 @@ describe('convertSpotifyPlaylist', () => {
       description: 'Playlist with valid cover image',
       coverArtUrl: 'https://example.com/playlist-cover.jpg',
       trackCount: 114,
+      owner: 'John Doe',
       type: 'playlist',
     })
   })

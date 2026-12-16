@@ -2,6 +2,8 @@ import { flushSync, mount, unmount } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SpotifyController } from '@/controllers/SpotifyController'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
+import { playlists as playlistFixtures } from '@/fixtures/musicplayer/playlists'
+import { tracks as trackFixtures } from '@/fixtures/musicplayer/tracks'
 import { spotifyState } from './spotify.state.svelte'
 import { TabLockStatus } from '@/utils/crossTabLock'
 import { authState } from '@/oauth2/auth.state.svelte'
@@ -50,6 +52,8 @@ describe('SpotifyPanel', () => {
       },
       getPlaylists: vi.fn().mockResolvedValue(emptyPage),
       getPlaylistItems: vi.fn().mockResolvedValue(emptyPage),
+      playItem: vi.fn().mockResolvedValue(undefined),
+      search: vi.fn().mockResolvedValue({ tracks: [], playlists: [] }),
       syncState: vi.fn().mockResolvedValue(undefined),
       retryTabLock,
     } as unknown as SpotifyController
@@ -60,6 +64,7 @@ describe('SpotifyPanel', () => {
       unmount(mounted)
     }
     target.remove()
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -111,6 +116,68 @@ describe('SpotifyPanel', () => {
     )
     expect(document.body.textContent).not.toContain(
       'already initialized in another tab'
+    )
+  })
+
+  it('debounces search queries, plays selected tracks, and opens selected playlists', async () => {
+    vi.useFakeTimers()
+    spotifyState.tabLockStatus = TabLockStatus.Acquired
+
+    const searchTrack = trackFixtures[0]
+    const searchPlaylist = playlistFixtures[0]
+    const searchMock = vi.mocked(controller.search)
+    searchMock.mockResolvedValue({
+      tracks: [searchTrack],
+      playlists: [searchPlaylist],
+    })
+
+    renderPanel()
+
+    const input = document.body.querySelector<HTMLInputElement>(
+      'input[role="combobox"]'
+    )
+    expect(input).not.toBeNull()
+
+    input?.focus()
+    if (input) {
+      input.value = 'lofi'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    flushSync()
+
+    // Not called immediately before debounce window elapses
+    expect(searchMock).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(300)
+    flushSync()
+
+    expect(searchMock).toHaveBeenCalledTimes(1)
+    expect(searchMock).toHaveBeenCalledWith('lofi', { limit: 5 })
+
+    const options = Array.from(
+      document.body.querySelectorAll<HTMLElement>('[role="option"]')
+    )
+    expect(options).toHaveLength(2)
+
+    // Selecting a track plays it
+    options[0].click()
+    flushSync()
+    expect(controller.playItem).toHaveBeenCalledWith(searchTrack)
+
+    // Reopen and select a playlist -> opens it and fetches its tracks
+    input?.blur()
+    input?.focus()
+    flushSync()
+    const reopenedOptions = Array.from(
+      document.body.querySelectorAll<HTMLElement>('[role="option"]')
+    )
+    reopenedOptions[1].click()
+    flushSync()
+    await vi.runAllTimersAsync()
+
+    expect(controller.getPlaylistItems).toHaveBeenCalledWith(
+      searchPlaylist,
+      expect.any(Object)
     )
   })
 })

@@ -202,3 +202,24 @@ export const SPOTIFY_PLAYBACK_STATE_FIXTURE: PlaybackState = {
     transferring_playback: false,
   },
 }
+
+export const SPOTIFY_SEARCH_RESPONSE_FIXTURE = {
+  tracks: {
+    items: [SPOTIFY_TRACK_FIXTURE, null],
+    total: 12,
+    limit: 5,
+    offset: 0,
+    next: 'https://api.spotify.com/v1/search?query=lofi&type=track&offset=5&limit=5',
+  },
+  playlists: {
+    items: [
+      SPOTIFY_PLAYLIST_FIXTURE,
+      null,
+      SPOTIFY_COLLABORATIVE_PLAYLIST_FIXTURE,
+    ],
+    total: 2,
+    limit: 5,
+    offset: 0,
+    next: null,
+  },
+}

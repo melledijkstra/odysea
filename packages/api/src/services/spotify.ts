@@ -8,6 +8,9 @@ import type {
   SpotifyPaginatedResponse,
   SpotifyPaginationOptions,
   SpotifyPlayOptions,
+  SpotifySearchOptions,
+  SpotifySearchResponse,
+  SpotifySearchType,
   Track,
 } from '../definitions/spotify'
 import { TokenBaseClient } from '../tokenbaseclient'
@@ -15,6 +18,7 @@ import { TokenBaseClient } from '../tokenbaseclient'
 const BASE_URL = 'https://api.spotify.com/v1'
 const DEFAULT_PLAYLISTS_LIMIT = 20
 const DEFAULT_PLAYLIST_ITEMS_LIMIT = 100
+const DEFAULT_SEARCH_LIMIT = 20
 
 type SpotifyPagingObject<T> = {
   items: T[]
@@ -40,14 +44,23 @@ function buildPaginationParams(
   return params
 }
 
+function isPlayableTrack(track: Track | null | undefined): track is Track {
+  return Boolean(
+    track && track.type === 'track' && !track.is_local && track.id && track.uri
+  )
+}
+
 function isPlayablePlaylistTrack(
   item: PlaylistTrackItem | null | undefined
 ): item is { track: Track; is_local?: boolean } {
   if (!item || item.is_local) return false
-  const track = item.track
-  if (track?.type !== 'track') return false
-  if (track.is_local || !track.id || !track.uri) return false
-  return true
+  return item.track?.type === 'track' && isPlayableTrack(item.track)
+}
+
+function isPlaylist(
+  playlist: Playlist | null | undefined
+): playlist is Playlist {
+  return playlist !== null && playlist !== undefined
 }
 
 function toPaginatedResponse<T>(
@@ -211,10 +224,7 @@ export class SpotifyApiClient extends TokenBaseClient {
       buildPaginationParams(options)
     )
 
-    const items = (response?.items ?? []).filter(
-      (playlist): playlist is Playlist =>
-        playlist !== null && playlist !== undefined
-    )
+    const items = (response?.items ?? []).filter(isPlaylist)
 
     return toPaginatedResponse(
       items,
@@ -222,6 +232,65 @@ export class SpotifyApiClient extends TokenBaseClient {
       DEFAULT_PLAYLISTS_LIMIT,
       options
     )
+  }
+
+  async search(
+    query: string,
+    types: readonly SpotifySearchType[] = ['track', 'playlist'],
+    options?: SpotifySearchOptions
+  ): Promise<SpotifySearchResponse> {
+    const trimmedQuery = query.trim()
+    if (!trimmedQuery || types.length === 0) {
+      return {}
+    }
+
+    const params = new URLSearchParams()
+    params.set('q', trimmedQuery)
+    params.set('type', types.join(','))
+    const paginationParams = buildPaginationParams(options)
+    if (paginationParams) {
+      for (const [key, value] of paginationParams) {
+        params.set(key, value)
+      }
+    }
+    if (options?.market) {
+      params.set('market', options.market)
+    }
+
+    type RawSearchResponse = {
+      tracks?: SpotifyPagingObject<Track | null>
+      playlists?: SpotifyPagingObject<Playlist | null>
+    }
+
+    const response = await this.request<RawSearchResponse>(
+      '/search',
+      undefined,
+      params
+    )
+
+    const result: SpotifySearchResponse = {}
+
+    if (response?.tracks) {
+      const tracks = (response.tracks.items ?? []).filter(isPlayableTrack)
+      result.tracks = toPaginatedResponse(
+        tracks,
+        response.tracks,
+        DEFAULT_SEARCH_LIMIT,
+        options
+      )
+    }
+
+    if (response?.playlists) {
+      const playlists = (response.playlists.items ?? []).filter(isPlaylist)
+      result.playlists = toPaginatedResponse(
+        playlists,
+        response.playlists,
+        DEFAULT_SEARCH_LIMIT,
+        options
+      )
+    }
+
+    return result
   }
 
   async getPlaybackState() {

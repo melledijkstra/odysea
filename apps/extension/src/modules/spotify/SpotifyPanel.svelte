@@ -1,15 +1,20 @@
 <script lang="ts">
   import { SpotifyController } from '@/controllers/SpotifyController'
-  import MusicPlayer from '@/components/musicplayer/MusicPlayer.svelte'
+  import MusicPlayer, {
+    type MusicPlayerSearchItem,
+  } from '@/components/musicplayer/MusicPlayer.svelte'
   import { spotifyState } from './spotify.state.svelte'
   import { TabLockStatus } from '@/utils/crossTabLock'
   import { authState } from '@/oauth2/auth.state.svelte'
   import { AuthButton, Button, PopPanel } from '@melledijkstra/ui/svelte'
   import type { PlaybackState, Playlist, Track } from 'MusicPlayer'
   import {
+    useMusicSearchQuery,
     usePlaylistsQuery,
     usePlaylistTracksQuery,
   } from '@/queries/musicplayer'
+
+  const SEARCH_DEBOUNCE_MS = 300
 
   const {
     playbackState,
@@ -20,6 +25,20 @@
   } = $props()
 
   let selectedPlaylist = $state<Playlist | null>(null)
+  let searchQuery = $state('')
+  let debouncedSearchQuery = $state('')
+
+  $effect(() => {
+    const trimmed = searchQuery.trim()
+    if (!trimmed) {
+      debouncedSearchQuery = ''
+      return
+    }
+    const timer = setTimeout(() => {
+      debouncedSearchQuery = trimmed
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  })
 
   const canFetchSpotifyData = $derived(
     authState.providers.spotify.isAuthenticated &&
@@ -34,6 +53,12 @@
   const tracksQuery = usePlaylistTracksQuery(() => ({
     controller,
     playlist: selectedPlaylist,
+    enabled: canFetchSpotifyData,
+  }))
+
+  const searchResultsQuery = useMusicSearchQuery(() => ({
+    controller,
+    query: debouncedSearchQuery,
     enabled: canFetchSpotifyData,
   }))
 
@@ -52,6 +77,25 @@
   })
   const tracks = $derived(
     tracksQuery.data?.pages.flatMap((page) => page.items) ?? []
+  )
+  const searchItems = $derived.by<MusicPlayerSearchItem[]>(() => {
+    const trimmed = searchQuery.trim()
+    if (
+      !trimmed ||
+      trimmed !== debouncedSearchQuery ||
+      !searchResultsQuery.data
+    ) {
+      return []
+    }
+    return [
+      ...searchResultsQuery.data.tracks,
+      ...searchResultsQuery.data.playlists,
+    ]
+  })
+  const isSearchLoading = $derived(
+    Boolean(searchQuery.trim()) &&
+      (searchQuery.trim() !== debouncedSearchQuery ||
+        searchResultsQuery.isFetching)
   )
 
   async function authenticate() {
@@ -79,6 +123,11 @@
     } else {
       controller.playItem(track)
     }
+  }
+
+  function handleClearSearch() {
+    searchQuery = ''
+    debouncedSearchQuery = ''
   }
 </script>
 
@@ -156,6 +205,22 @@
           if (open) {
             controller.refreshDevices()
           }
+        },
+      }}
+      search={{
+        query: searchQuery,
+        items: searchItems,
+        isLoading: isSearchLoading,
+        error: searchResultsQuery.isError
+          ? (searchResultsQuery.error?.message ?? 'Unknown error')
+          : null,
+        onQueryChange: (query) => {
+          searchQuery = query
+        },
+        onClear: handleClearSearch,
+        onSelectTrack: (track) => controller.playItem(track),
+        onSelectPlaylist: (playlist) => {
+          selectedPlaylist = playlist
         },
       }}
     />

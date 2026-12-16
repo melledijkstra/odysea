@@ -1,6 +1,8 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/svelte-vite'
-  import MusicPlayer from '@/components/musicplayer/MusicPlayer.svelte'
+  import MusicPlayer, {
+    type MusicPlayerSearchItem,
+  } from '@/components/musicplayer/MusicPlayer.svelte'
   import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
   import { playlists } from '@/fixtures/musicplayer/playlists'
   import { tracks } from '@/fixtures/musicplayer/tracks'
@@ -23,6 +25,25 @@
 <script lang="ts">
   let interactivePlayback = $state<PlaybackState>({ ...defaultPlaybackState })
   let selectedPlaylist = $state<Playlist | null>(playlists[0] ?? null)
+  let searchQuery = $state('')
+
+  const searchItems = $derived.by<MusicPlayerSearchItem[]>(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) {
+      return []
+    }
+    const matchingTracks = tracks.filter(
+      (track) =>
+        track.title.toLowerCase().includes(q) ||
+        track.artist.name.toLowerCase().includes(q)
+    )
+    const matchingPlaylists = playlists.filter(
+      (playlist) =>
+        playlist.title.toLowerCase().includes(q) ||
+        playlist.owner?.toLowerCase().includes(q)
+    )
+    return [...matchingTracks, ...matchingPlaylists]
+  })
 
   function handleSelectTrack(track: Track) {
     interactivePlayback = {
@@ -83,6 +104,20 @@
           ...args.tracks,
           onSelect: handleSelectTrack,
         }}
+        search={{
+          query: searchQuery,
+          items: searchItems,
+          onQueryChange: (query) => {
+            searchQuery = query
+          },
+          onClear: () => {
+            searchQuery = ''
+          },
+          onSelectTrack: handleSelectTrack,
+          onSelectPlaylist: (playlist) => {
+            selectedPlaylist = playlist
+          },
+        }}
       />
     </Panel>
   {/snippet}
@@ -93,6 +128,7 @@
   args={{
     playlists: { items: playlists, selected: playlists[0], isLoading: true },
     tracks: { items: tracks, isLoading: true },
+    search: { query: 'lofi', items: [], isLoading: true },
   }}
 >
   {#snippet template(args)}
@@ -113,6 +149,7 @@
       },
     },
     devices: { items: [], playerDeviceId: undefined },
+    search: { query: '', items: [] },
   }}
 >
   {#snippet template(args)}

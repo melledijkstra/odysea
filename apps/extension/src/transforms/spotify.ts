@@ -58,6 +58,7 @@ export const convertSpotifyPlaylist = (
   description: playlist.description || '',
   coverArtUrl: playlist.images?.[0]?.url || undefined,
   trackCount: playlist.tracks?.total,
+  owner: playlist.owner?.display_name || undefined,
   type: 'playlist',
 })
 

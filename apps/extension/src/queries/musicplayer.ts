@@ -1,9 +1,10 @@
-import type { MusicPlayerInterface, Playlist } from 'MusicPlayer'
+import type { MusicPlayerInterface, Playlist, SearchResults } from 'MusicPlayer'
 import { minutes } from '@melledijkstra/toolbox'
-import { createInfiniteQuery } from '@tanstack/svelte-query'
+import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query'
 
 export const PLAYLISTS_PAGE_SIZE = 20
 export const TRACKS_PAGE_SIZE = 100
+export const SEARCH_RESULTS_LIMIT = 5
 
 const getNextOffset = (lastPage: {
   hasMore: boolean
@@ -78,6 +79,36 @@ export function usePlaylistTracksQuery(
       getNextPageParam: getNextOffset,
       enabled: enabled && Boolean(playlist),
       staleTime: minutes(5),
+    }
+  })
+}
+
+export interface MusicSearchQueryParams {
+  controller: MusicPlayerInterface
+  query: string
+  enabled?: boolean
+  limit?: number
+}
+
+export function useMusicSearchQuery(getParams: () => MusicSearchQueryParams) {
+  return createQuery(() => {
+    const {
+      controller,
+      query,
+      enabled = true,
+      limit = SEARCH_RESULTS_LIMIT,
+    } = getParams()
+    const trimmedQuery = query.trim()
+    return {
+      queryKey: ['musicplayer', 'search', trimmedQuery, limit],
+      queryFn: async (): Promise<SearchResults> => {
+        if (!trimmedQuery || !controller.search) {
+          return { tracks: [], playlists: [] }
+        }
+        return controller.search(trimmedQuery, { limit })
+      },
+      enabled: enabled && Boolean(controller.search) && trimmedQuery.length > 0,
+      staleTime: minutes(2),
     }
   })
 }

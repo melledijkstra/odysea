@@ -10,6 +10,7 @@ import type {
   PlayContext,
   PlaybackState,
   Playlist,
+  SearchResults,
   Track,
 } from 'MusicPlayer'
 import type { ILogger } from '@melledijkstra/toolbox'
@@ -102,6 +103,24 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     return {
       ...page,
       items: page.items.map(convertSpotifyPlaylist),
+    }
+  }
+
+  async search(query: string, options?: PageParams): Promise<SearchResults> {
+    const trimmedQuery = query.trim()
+    if (!trimmedQuery) {
+      return { tracks: [], playlists: [] }
+    }
+
+    const response = await this.apiClient.search(
+      trimmedQuery,
+      ['track', 'playlist'],
+      options
+    )
+
+    return {
+      tracks: (response.tracks?.items ?? []).map(convertSpotifyTrackToMPTrack),
+      playlists: (response.playlists?.items ?? []).map(convertSpotifyPlaylist),
     }
   }
 
