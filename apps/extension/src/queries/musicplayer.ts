@@ -13,12 +13,17 @@ const getNextOffset = (lastPage: {
 
 export interface PlaylistsQueryParams {
   controller: MusicPlayerInterface
+  enabled?: boolean
   pageSize?: number
 }
 
 export function usePlaylistsQuery(getParams: () => PlaylistsQueryParams) {
   return createInfiniteQuery(() => {
-    const { controller, pageSize = PLAYLISTS_PAGE_SIZE } = getParams()
+    const {
+      controller,
+      enabled = true,
+      pageSize = PLAYLISTS_PAGE_SIZE,
+    } = getParams()
     return {
       queryKey: ['musicplayer', 'playlists'],
       queryFn: ({ pageParam }) =>
@@ -28,6 +33,7 @@ export function usePlaylistsQuery(getParams: () => PlaylistsQueryParams) {
         }),
       initialPageParam: 0,
       getNextPageParam: getNextOffset,
+      enabled,
       staleTime: minutes(5),
     }
   })
@@ -36,6 +42,7 @@ export function usePlaylistsQuery(getParams: () => PlaylistsQueryParams) {
 export interface PlaylistTracksQueryParams {
   controller: MusicPlayerInterface
   playlist: Playlist | null
+  enabled?: boolean
   pageSize?: number
 }
 
@@ -43,7 +50,12 @@ export function usePlaylistTracksQuery(
   getParams: () => PlaylistTracksQueryParams
 ) {
   return createInfiniteQuery(() => {
-    const { controller, playlist, pageSize = TRACKS_PAGE_SIZE } = getParams()
+    const {
+      controller,
+      playlist,
+      enabled = true,
+      pageSize = TRACKS_PAGE_SIZE,
+    } = getParams()
     return {
       queryKey: ['musicplayer', 'tracks', playlist?.id],
       queryFn: async ({ pageParam }) => {
@@ -64,7 +76,7 @@ export function usePlaylistTracksQuery(
       },
       initialPageParam: 0,
       getNextPageParam: getNextOffset,
-      enabled: !!playlist,
+      enabled: enabled && Boolean(playlist),
       staleTime: minutes(5),
     }
   })

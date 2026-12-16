@@ -322,6 +322,19 @@ export class SpotifyController extends BaseMusicController implements ILogger {
     this.updatePolling()
   }
 
+  private markDeviceActive(deviceId?: string) {
+    if (
+      !deviceId ||
+      !spotifyState.devices.some((device) => device.id === deviceId)
+    ) {
+      return
+    }
+    spotifyState.devices = spotifyState.devices.map((device) => ({
+      ...device,
+      is_active: device.id === deviceId,
+    }))
+  }
+
   async playerStateChanged(state: Spotify.PlaybackState | null) {
     this.stateVersion++
     if (!state) {
@@ -336,12 +349,12 @@ export class SpotifyController extends BaseMusicController implements ILogger {
 
     this.logger.log('playerStateChanged: Playback state changed', state)
     this.state.playback = convertPlayerState(state, this.state.playback)
+    this.syncPlaybackLoop()
 
     if (!wasActive) {
-      await this.syncPlayerVolume()
+      this.markDeviceActive(spotifyState.deviceId)
+      await Promise.all([this.syncPlayerVolume(), this.refreshDevices()])
     }
-
-    this.syncPlaybackLoop()
   }
 
   private getFallbackDeviceId(): string | undefined {
@@ -397,10 +410,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
         this.scheduleSync()
       }
       this.updatePolling()
-      spotifyState.devices = spotifyState.devices.map((device) => ({
-        ...device,
-        is_active: device.id === deviceIdToActivate,
-      }))
+      this.markDeviceActive(deviceIdToActivate)
     } catch (error) {
       this.logger.error(
         `Failed to transfer playback to device ${deviceIdToActivate}:`,
@@ -452,6 +462,7 @@ export class SpotifyController extends BaseMusicController implements ILogger {
       } else {
         await this.apiClient.play()
       }
+      this.scheduleSync()
     }
     await super.play()
   }

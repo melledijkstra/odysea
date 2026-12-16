@@ -41,3 +41,27 @@
   name="Shuffling"
   args={{ playbackState: { ...playbackState, shuffle: true } }}
 />
+
+<Story name="Muted" args={{ playbackState: { ...playbackState, volume: 0 } }} />
+
+<Story
+  name="Volume Unsupported"
+  args={{
+    playbackState,
+    supportsVolume: false,
+  }}
+/>
+
+<Story
+  name="Inactive"
+  args={{
+    playbackState: {
+      ...playbackState,
+      currentItem: undefined,
+      isPlaying: false,
+      position_ms: 0,
+    },
+    hasActiveDevice: false,
+    supportsVolume: false,
+  }}
+/>
