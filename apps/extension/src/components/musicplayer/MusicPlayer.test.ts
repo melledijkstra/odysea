@@ -5,6 +5,7 @@ import { tracks } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import { devices } from '@/fixtures/spotify/devices'
 import { createTestTarget, mountMusicPlayer } from '@/test-utils/musicplayer'
+import { scrollViewportToBottom } from '@/test-utils/scroll'
 
 describe('MusicPlayer (pure presentational component)', () => {
   let target: HTMLDivElement
@@ -201,6 +202,155 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(onPrevious).toHaveBeenCalledTimes(1)
     expect(onToggleShuffle).toHaveBeenCalledWith(true)
     expect(onSwitchRepeatMode).toHaveBeenCalledWith(1)
+
+    unmount()
+  })
+
+  it('auto-fetches playlists and tracks on scroll end only when hasMore && !isFetchingMore && !error', () => {
+    const onLoadMorePlaylists = vi.fn()
+    const onLoadMoreTracks = vi.fn()
+
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: {
+        items: playlists,
+        selected: playlists[0],
+        hasMore: true,
+        isFetchingMore: false,
+        onLoadMore: onLoadMorePlaylists,
+      },
+      tracks: {
+        items: tracks,
+        hasMore: true,
+        isFetchingMore: false,
+        onLoadMore: onLoadMoreTracks,
+      },
+    })
+
+    // Manual "Load more" buttons should not be rendered
+    const loadMoreButtons = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('button')
+    ).filter((btn) => btn.textContent?.trim() === 'Load more')
+    expect(loadMoreButtons).toHaveLength(0)
+
+    const viewports = target.querySelectorAll<HTMLElement>(
+      '[data-scroll-area-viewport]'
+    )
+    expect(viewports).toHaveLength(2)
+
+    scrollViewportToBottom(viewports[0])
+    scrollViewportToBottom(viewports[1])
+
+    expect(onLoadMorePlaylists).toHaveBeenCalledTimes(1)
+    expect(onLoadMoreTracks).toHaveBeenCalledTimes(1)
+
+    unmount()
+
+    // Should not trigger when hasMore is false or isFetchingMore is true
+    const blockedPlaylistsLoadMore = vi.fn()
+    const blockedTracksLoadMore = vi.fn()
+
+    const { unmount: unmountBlocked } = mountMusicPlayer(target, {
+      playlists: {
+        items: playlists,
+        selected: playlists[0],
+        hasMore: false,
+        isFetchingMore: false,
+        onLoadMore: blockedPlaylistsLoadMore,
+      },
+      tracks: {
+        items: tracks,
+        hasMore: true,
+        isFetchingMore: true,
+        onLoadMore: blockedTracksLoadMore,
+      },
+    })
+
+    const blockedViewports = target.querySelectorAll<HTMLElement>(
+      '[data-scroll-area-viewport]'
+    )
+    scrollViewportToBottom(blockedViewports[0])
+    scrollViewportToBottom(blockedViewports[1])
+
+    expect(blockedPlaylistsLoadMore).not.toHaveBeenCalled()
+    expect(blockedTracksLoadMore).not.toHaveBeenCalled()
+
+    unmountBlocked()
+  })
+
+  it('shows a loading indicator at the bottom while isFetchingMore is true', () => {
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: {
+        items: playlists,
+        selected: playlists[0],
+        hasMore: true,
+        isFetchingMore: true,
+      },
+      tracks: { items: tracks, hasMore: true, isFetchingMore: true },
+    })
+
+    const statuses = target.querySelectorAll('[role="status"]')
+    expect(statuses).toHaveLength(2)
+    expect(target.textContent).toContain(playlists[0].title)
+    expect(target.textContent).toContain(tracks[0].title)
+
+    unmount()
+  })
+
+  it('shows an inline error and Retry button on pagination failure without clearing loaded items', () => {
+    const onLoadMorePlaylists = vi.fn()
+    const onRetryPlaylists = vi.fn()
+    const onLoadMoreTracks = vi.fn()
+    const onRetryTracks = vi.fn()
+
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: {
+        items: playlists,
+        selected: playlists[0],
+        hasMore: true,
+        error: 'Playlist page failed',
+        onLoadMore: onLoadMorePlaylists,
+        onRetry: onRetryPlaylists,
+      },
+      tracks: {
+        items: tracks,
+        hasMore: false,
+        error: 'Tracks refresh failed',
+        onLoadMore: onLoadMoreTracks,
+        onRetry: onRetryTracks,
+      },
+    })
+
+    // Already-loaded items must remain visible
+    expect(target.textContent).toContain(playlists[0].title)
+    expect(target.textContent).toContain(tracks[0].title)
+
+    // Inline error messages are visible
+    expect(target.textContent).toContain('Playlist page failed')
+    expect(target.textContent).toContain('Tracks refresh failed')
+
+    // Scrolling while in error state should not auto-trigger fetch
+    const viewports = target.querySelectorAll<HTMLElement>(
+      '[data-scroll-area-viewport]'
+    )
+    scrollViewportToBottom(viewports[0])
+    scrollViewportToBottom(viewports[1])
+    expect(onLoadMorePlaylists).not.toHaveBeenCalled()
+    expect(onLoadMoreTracks).not.toHaveBeenCalled()
+
+    // Inline Retry uses onLoadMore when hasMore is true, and onRetry when hasMore is false
+    const retryButtons = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('button')
+    ).filter((btn) => btn.textContent?.trim() === 'Retry')
+    expect(retryButtons).toHaveLength(2)
+
+    retryButtons[0].click()
+    retryButtons[1].click()
+    flushSync()
+
+    expect(onLoadMorePlaylists).toHaveBeenCalledTimes(1)
+    expect(onRetryPlaylists).not.toHaveBeenCalled()
+    expect(onRetryTracks).toHaveBeenCalledTimes(1)
+    expect(onLoadMoreTracks).not.toHaveBeenCalled()
 
     unmount()
   })

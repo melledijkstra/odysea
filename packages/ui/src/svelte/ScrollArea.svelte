@@ -6,6 +6,8 @@
     viewportClasses?: string
     scrollbarClasses?: string
     thumbClasses?: string
+    onReachEnd?: () => void
+    reachEndThreshold?: number
   }
 
   let {
@@ -14,9 +16,48 @@
     viewportClasses,
     scrollbarClasses,
     thumbClasses,
+    onReachEnd,
+    reachEndThreshold = 100,
     children,
     ...restProps
   }: ScrollAreaProps = $props()
+
+  let hasReachedEnd = false
+  let lastScrollSize = 0
+
+  function handleViewportScroll(event: Event) {
+    if (!onReachEnd) return
+    const viewport = event.currentTarget as HTMLElement
+    const threshold = Math.max(0, reachEndThreshold)
+    const isHorizontal = orientation === 'horizontal'
+    const scrollPos = isHorizontal ? viewport.scrollLeft : viewport.scrollTop
+    const clientSize = isHorizontal
+      ? viewport.clientWidth
+      : viewport.clientHeight
+    const scrollSize = isHorizontal
+      ? viewport.scrollWidth
+      : viewport.scrollHeight
+
+    if (scrollSize <= clientSize) {
+      hasReachedEnd = false
+      lastScrollSize = scrollSize
+      return
+    }
+
+    if (hasReachedEnd && scrollSize > lastScrollSize + threshold) {
+      hasReachedEnd = false
+    }
+
+    const isNearEnd = scrollSize - (scrollPos + clientSize) <= threshold
+    if (isNearEnd && !hasReachedEnd) {
+      hasReachedEnd = true
+      lastScrollSize = scrollSize
+      onReachEnd()
+    } else if (!isNearEnd) {
+      hasReachedEnd = false
+      lastScrollSize = scrollSize
+    }
+  }
 </script>
 
 {#snippet Scrollbar({
@@ -44,7 +85,10 @@
   {...restProps}
   class={['relative overflow-hidden', restProps.class]}
 >
-  <ScrollArea.Viewport class={['h-full w-full', viewportClasses]}>
+  <ScrollArea.Viewport
+    class={['h-full w-full', viewportClasses]}
+    onscroll={handleViewportScroll}
+  >
     {@render children?.()}
   </ScrollArea.Viewport>
   {#if orientation === 'vertical' || orientation === 'both'}
