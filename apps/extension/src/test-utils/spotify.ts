@@ -37,6 +37,7 @@ export function createMockSpotifyApiClient() {
     seek: vi.fn().mockResolvedValue(undefined),
     getPlaybackState: vi.fn().mockResolvedValue(apiPlaybackStateTrackFixture),
     toggleShuffle: vi.fn().mockResolvedValue(undefined),
+    search: vi.fn().mockResolvedValue({}),
   }
   return mock as unknown as SpotifyApiClient & typeof mock
 }

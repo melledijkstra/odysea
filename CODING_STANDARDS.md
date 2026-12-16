@@ -19,6 +19,7 @@ Before writing a local helper function or UI primitive, inspect the live workspa
 
 - **Pure UI Components**: Keep UI components pure and presentational — decoupled from API clients, queries, stores, or business logic. Pass plain props and callbacks from container components so UI components stay easy to test and render in Storybook.
 - **Single Responsibility**: Keep orchestrator components thin. When a component switches between distinct modes or widgets (e.g., clock modes), let each mode component own its own calculation, timer, and visibility lifecycle.
+- **Svelte Class Expressions**: Avoid `condition && 'class-name'` in Svelte `class` attributes or template strings, as it can evaluate to a literal `'false'` class. Return an empty string instead (`condition ? 'class-name' : ''`).
 
 ## Testing
 

@@ -189,3 +189,14 @@ export type SpotifyPlayOptions = {
   offset?: { position: number } | { uri: string }
   position_ms?: number
 }
+
+export type SpotifySearchType = 'track' | 'playlist'
+
+export type SpotifySearchOptions = SpotifyPaginationOptions & {
+  market?: string
+}
+
+export type SpotifySearchResponse = {
+  tracks?: SpotifyPaginatedResponse<Track>
+  playlists?: SpotifyPaginatedResponse<Playlist>
+}

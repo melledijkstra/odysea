@@ -34,7 +34,13 @@ declare module 'MusicPlayer' {
     description?: string // optional
     coverArtUrl?: string // optional
     trackCount?: number // optional
+    owner?: string // optional
     type: 'playlist'
+  }
+
+  type SearchResults = {
+    tracks: Track[]
+    playlists: Playlist[]
   }
 
   type PageParams = {
@@ -68,6 +74,7 @@ declare module 'MusicPlayer' {
       context?: PlayContext
     ): Promise<void> | void
     getPlaylists(options?: PageParams): Promise<PaginatedResult<Playlist>>
+    search?(query: string, options?: PageParams): Promise<SearchResults>
     play(mediaItem?: Track | Playlist | Album): Promise<void> | void
     pause(): Promise<void> | void
     next(): Promise<void> | void

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Assets } from '@/constants'
   import { mdiPlay } from '@mdi/js'
   import { Icon } from '@melledijkstra/ui/svelte'
   import type { Playlist } from 'MusicPlayer'
@@ -30,7 +31,7 @@
   >
     <img
       class="size-10 aspect-square object-cover"
-      src={playlist.coverArtUrl || '/icons/album-cover-placeholder.png'}
+      src={playlist.coverArtUrl || Assets.ALBUM_COVER_PLACEHOLDER}
       alt="Playlist cover"
     />
     <span
