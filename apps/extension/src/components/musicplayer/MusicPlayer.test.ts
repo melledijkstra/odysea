@@ -1,12 +1,11 @@
-import { type ComponentProps, flushSync, mount, unmount } from 'svelte'
+import { flushSync } from 'svelte'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { playlists } from '@/fixtures/musicplayer/playlists'
 import { tracks } from '@/fixtures/musicplayer/tracks'
 import { playbackState as defaultPlaybackState } from '@/fixtures/musicplayer/state'
 import { devices } from '@/fixtures/spotify/devices'
 import { createTestTarget, mountMusicPlayer } from '@/test-utils/musicplayer'
-import { scrollViewportToBottom } from '@melledijkstra/ui/testing'
-import MusicPlayer from './MusicPlayer.svelte'
+import { scrollViewportToBottom } from '@/test-utils/scroll'
 
 describe('MusicPlayer (pure presentational component)', () => {
   let target: HTMLDivElement
@@ -207,41 +206,20 @@ describe('MusicPlayer (pure presentational component)', () => {
     unmount()
   })
 
-  function mountPlayer(overrides: {
-    playlists?: Partial<ComponentProps<typeof MusicPlayer>['playlists']>
-    tracks?: Partial<ComponentProps<typeof MusicPlayer>['tracks']>
-  }) {
-    const component = mount(MusicPlayer, {
-      target,
-      props: {
-        playback: { state: { ...defaultPlaybackState } },
-        playlists: {
-          items: playlists,
-          selected: playlists[0],
-          ...overrides.playlists,
-        },
-        tracks: {
-          items: tracks,
-          ...overrides.tracks,
-        },
-        devices: { items: devices },
-      },
-    })
-    flushSync()
-    return () => unmount(component)
-  }
-
   it('auto-fetches playlists and tracks on scroll end only when hasMore && !isFetchingMore && !error', () => {
     const onLoadMorePlaylists = vi.fn()
     const onLoadMoreTracks = vi.fn()
 
-    const cleanup = mountPlayer({
+    const { unmount } = mountMusicPlayer(target, {
       playlists: {
+        items: playlists,
+        selected: playlists[0],
         hasMore: true,
         isFetchingMore: false,
         onLoadMore: onLoadMorePlaylists,
       },
       tracks: {
+        items: tracks,
         hasMore: true,
         isFetchingMore: false,
         onLoadMore: onLoadMoreTracks,
@@ -265,19 +243,22 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(onLoadMorePlaylists).toHaveBeenCalledTimes(1)
     expect(onLoadMoreTracks).toHaveBeenCalledTimes(1)
 
-    cleanup()
+    unmount()
 
     // Should not trigger when hasMore is false or isFetchingMore is true
     const blockedPlaylistsLoadMore = vi.fn()
     const blockedTracksLoadMore = vi.fn()
 
-    const cleanupBlocked = mountPlayer({
+    const { unmount: unmountBlocked } = mountMusicPlayer(target, {
       playlists: {
+        items: playlists,
+        selected: playlists[0],
         hasMore: false,
         isFetchingMore: false,
         onLoadMore: blockedPlaylistsLoadMore,
       },
       tracks: {
+        items: tracks,
         hasMore: true,
         isFetchingMore: true,
         onLoadMore: blockedTracksLoadMore,
@@ -293,13 +274,18 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(blockedPlaylistsLoadMore).not.toHaveBeenCalled()
     expect(blockedTracksLoadMore).not.toHaveBeenCalled()
 
-    cleanupBlocked()
+    unmountBlocked()
   })
 
   it('shows a loading indicator at the bottom while isFetchingMore is true', () => {
-    const cleanup = mountPlayer({
-      playlists: { hasMore: true, isFetchingMore: true },
-      tracks: { hasMore: true, isFetchingMore: true },
+    const { unmount } = mountMusicPlayer(target, {
+      playlists: {
+        items: playlists,
+        selected: playlists[0],
+        hasMore: true,
+        isFetchingMore: true,
+      },
+      tracks: { items: tracks, hasMore: true, isFetchingMore: true },
     })
 
     const statuses = target.querySelectorAll('[role="status"]')
@@ -307,7 +293,7 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(target.textContent).toContain(playlists[0].title)
     expect(target.textContent).toContain(tracks[0].title)
 
-    cleanup()
+    unmount()
   })
 
   it('shows an inline error and Retry button on pagination failure without clearing loaded items', () => {
@@ -316,14 +302,17 @@ describe('MusicPlayer (pure presentational component)', () => {
     const onLoadMoreTracks = vi.fn()
     const onRetryTracks = vi.fn()
 
-    const cleanup = mountPlayer({
+    const { unmount } = mountMusicPlayer(target, {
       playlists: {
+        items: playlists,
+        selected: playlists[0],
         hasMore: true,
         error: 'Playlist page failed',
         onLoadMore: onLoadMorePlaylists,
         onRetry: onRetryPlaylists,
       },
       tracks: {
+        items: tracks,
         hasMore: false,
         error: 'Tracks refresh failed',
         onLoadMore: onLoadMoreTracks,
@@ -363,6 +352,6 @@ describe('MusicPlayer (pure presentational component)', () => {
     expect(onRetryTracks).toHaveBeenCalledTimes(1)
     expect(onLoadMoreTracks).not.toHaveBeenCalled()
 
-    cleanup()
+    unmount()
   })
 })

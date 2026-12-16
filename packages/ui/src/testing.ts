@@ -56,17 +56,3 @@ export function scrollViewport(
   viewport.dispatchEvent(new Event('scroll'))
   flushSync()
 }
-
-export function scrollViewportToBottom(
-  viewport: HTMLElement,
-  overrides: ScrollMetrics = {}
-) {
-  const clientHeight = overrides.clientHeight ?? 400
-  const scrollHeight = overrides.scrollHeight ?? 1000
-  scrollViewport(viewport, {
-    clientHeight,
-    scrollHeight,
-    scrollTop: overrides.scrollTop ?? scrollHeight - clientHeight,
-    ...overrides,
-  })
-}
