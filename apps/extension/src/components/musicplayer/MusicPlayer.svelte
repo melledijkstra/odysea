@@ -57,9 +57,7 @@
     Boolean(activeDevice || devices.playerDeviceId)
   )
   const supportsVolume = $derived(
-    activeDevice
-      ? (activeDevice.supports_volume ?? true)
-      : Boolean(devices.playerDeviceId)
+    activeDevice ? (activeDevice.supports_volume ?? true) : false
   )
 </script>
 

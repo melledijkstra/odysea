@@ -162,6 +162,32 @@ describe('MusicPlayer (pure presentational component)', () => {
     )
     expect(enabledMuteBtn?.disabled).toBe(false)
     unmount(supportedComponent)
+
+    // No active device disables volume controls even if playerDeviceId is set
+    const inactiveDevices = devices.map((device) => ({
+      ...device,
+      is_active: false,
+    }))
+    const inactiveComponent = mount(MusicPlayer, {
+      target,
+      props: {
+        playback: { state: { ...defaultPlaybackState, volume: 70 } },
+        playlists: { items: playlists },
+        tracks: { items: tracks },
+        devices: { items: inactiveDevices, playerDeviceId: devices[1].id },
+      },
+    })
+    flushSync()
+
+    const inactiveMuteBtn = target.querySelector<HTMLButtonElement>(
+      'button[aria-label="Mute"]'
+    )
+    const inactiveVolumeSlider = target.querySelector<HTMLElement>(
+      '[aria-label="Volume slider"]'
+    )
+    expect(inactiveMuteBtn?.disabled).toBe(true)
+    expect(inactiveVolumeSlider?.getAttribute('data-disabled')).not.toBeNull()
+    unmount(inactiveComponent)
   })
 
   it('forwards playback control callbacks when active', () => {

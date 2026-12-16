@@ -321,20 +321,24 @@ describe('Playback', () => {
       unmount(component)
     })
 
-    it('keeps play enabled when an active/fallback device exists even without a current item, while disabling track-dependent controls', () => {
+    it('keeps play enabled when an active/fallback device exists even without a current item, while disabling track-dependent and volume controls', () => {
       const state = $state<PlaybackState>({
         ...defaultPlaybackState,
         currentItem: undefined,
         isPlaying: false,
+        volume: 60,
       })
       const onPlayPause = vi.fn()
+      const onVolumeChange = vi.fn()
 
       const component = mount(Playback, {
         target,
         props: {
           playbackState: state,
           hasActiveDevice: true,
+          supportsVolume: true,
           onPlayPause,
+          onVolumeChange,
         },
       })
       flushSync()
@@ -348,14 +352,58 @@ describe('Playback', () => {
       const seekSlider = target.querySelector<HTMLElement>(
         '[aria-label="Seek position"]'
       )
+      const muteButton = target.querySelector<HTMLButtonElement>(
+        'button[aria-label="Mute"]'
+      )
+      const volumeSlider = target.querySelector<HTMLElement>(
+        '[aria-label="Volume slider"]'
+      )
 
       expect(playButton?.disabled).toBe(false)
       expect(nextButton?.disabled).toBe(true)
       expect(seekSlider?.getAttribute('data-disabled')).not.toBeNull()
+      expect(muteButton?.disabled).toBe(true)
+      expect(volumeSlider?.getAttribute('data-disabled')).not.toBeNull()
 
+      muteButton?.click()
       playButton?.click()
       flushSync()
+      expect(onVolumeChange).not.toHaveBeenCalled()
       expect(onPlayPause).toHaveBeenCalledTimes(1)
+
+      unmount(component)
+    })
+
+    it('disables volume controls when there is no active device even if a track and supportsVolume are present', () => {
+      const state = $state<PlaybackState>({
+        ...defaultPlaybackState,
+        volume: 60,
+      })
+      const onVolumeChange = vi.fn()
+
+      const component = mount(Playback, {
+        target,
+        props: {
+          playbackState: state,
+          hasActiveDevice: false,
+          supportsVolume: true,
+          onVolumeChange,
+        },
+      })
+      flushSync()
+
+      const muteButton = target.querySelector<HTMLButtonElement>(
+        'button[aria-label="Mute"]'
+      )
+      const volumeSlider = target.querySelector<HTMLElement>(
+        '[aria-label="Volume slider"]'
+      )
+      expect(muteButton?.disabled).toBe(true)
+      expect(volumeSlider?.getAttribute('data-disabled')).not.toBeNull()
+
+      muteButton?.click()
+      flushSync()
+      expect(onVolumeChange).not.toHaveBeenCalled()
 
       unmount(component)
     })

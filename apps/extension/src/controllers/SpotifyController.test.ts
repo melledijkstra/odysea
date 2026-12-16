@@ -594,11 +594,14 @@ describe('SpotifyController', () => {
       )
     })
 
-    it('play() falls back to local Web SDK deviceId when no device is active', async () => {
+    it('play() falls back to local Web SDK deviceId when no device is active and schedules device sync', async () => {
       const { controller, apiClient } = createTestSubject({ isPlaying: false })
       await controller.initialize()
       spotifyState.deviceId = localSdkDeviceFixture.id
       spotifyState.devices = []
+      apiClient.availableDevices.mockResolvedValue([
+        { ...localSdkDeviceFixture, is_active: true },
+      ])
 
       await controller.play()
 
@@ -606,6 +609,55 @@ describe('SpotifyController', () => {
         undefined,
         localSdkDeviceFixture.id
       )
+
+      await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
+      expect(apiClient.availableDevices).toHaveBeenCalledTimes(1)
+      expect(spotifyState.devices).toEqual([
+        { ...localSdkDeviceFixture, is_active: true },
+      ])
+    })
+
+    it('play() reconciles devices when Spotify auto-activates an external device without a local fallback', async () => {
+      const { controller, apiClient } = createTestSubject({ isPlaying: false })
+      await controller.initialize()
+      spotifyState.deviceId = undefined
+      spotifyState.devices = [{ ...apiDeviceFixture, is_active: false }]
+      apiClient.availableDevices.mockResolvedValue([
+        { ...apiDeviceFixture, is_active: true },
+      ])
+
+      await controller.play()
+
+      expect(apiClient.play).toHaveBeenCalledWith()
+
+      await vi.advanceTimersByTimeAsync(RECONCILE_DELAY_MS)
+      expect(apiClient.availableDevices).toHaveBeenCalledTimes(1)
+      expect(spotifyState.devices).toEqual([
+        { ...apiDeviceFixture, is_active: true },
+      ])
+    })
+
+    it('playerStateChanged() marks local SDK device active and refreshes devices when transitioning from inactive to active', async () => {
+      const { controller, apiClient, playerService } = createTestSubject()
+      await controller.initialize()
+      spotifyState.deviceId = localSdkDeviceFixture.id
+      spotifyState.devices = [
+        { ...localSdkDeviceFixture, is_active: false },
+        { ...apiDeviceFixture, is_active: false },
+      ]
+      playerService.getVolume.mockResolvedValue(0.5)
+      apiClient.availableDevices.mockResolvedValue([
+        { ...localSdkDeviceFixture, is_active: true },
+        { ...apiDeviceFixture, is_active: false },
+      ])
+
+      await controller.playerStateChanged(sdkPlaybackStateFixture)
+
+      expect(apiClient.availableDevices).toHaveBeenCalledTimes(1)
+      expect(
+        spotifyState.devices.find((d) => d.id === localSdkDeviceFixture.id)
+          ?.is_active
+      ).toBe(true)
     })
 
     it('playItem() does not override deviceId when an external device is already active', async () => {

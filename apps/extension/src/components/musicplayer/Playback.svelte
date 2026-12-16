@@ -65,6 +65,7 @@
   const mediaItem = $derived(playbackState?.currentItem)
   const hasMediaItem = $derived(Boolean(mediaItem))
   const canControlPlayback = $derived(hasActiveDevice && hasMediaItem)
+  const canControlVolume = $derived(canControlPlayback && supportsVolume)
   const canPlayPause = $derived(hasActiveDevice || hasMediaItem)
   const canSeek = $derived(
     canControlPlayback && (mediaItem?.duration_ms ?? 0) > 0
@@ -117,6 +118,9 @@
   })
 
   const volumeButtonTitle = $derived.by(() => {
+    if (!canControlPlayback) {
+      return 'Volume control unavailable'
+    }
     if (!supportsVolume) {
       return 'Volume control is not supported on this device'
     }
@@ -140,13 +144,13 @@
   }
 
   function handleVolumeChange(value: number) {
-    if (!supportsVolume) return
+    if (!canControlVolume) return
     isAdjustingVolume = true
     draftVolume = value
   }
 
   function handleVolumeCommit(value: number) {
-    if (!supportsVolume) {
+    if (!canControlVolume) {
       isAdjustingVolume = false
       return
     }
@@ -159,7 +163,7 @@
   }
 
   function handleToggleMute() {
-    if (!supportsVolume) return
+    if (!canControlVolume) return
     if (isMuted) {
       const restoredVolume = previousVolume > 0 ? previousVolume : 50
       onVolumeChange?.(restoredVolume)
@@ -302,7 +306,7 @@
       <div class="flex flex-row items-center gap-2 w-[110px]">
         <button
           type="button"
-          disabled={!supportsVolume}
+          disabled={!canControlVolume}
           onclick={handleToggleMute}
           aria-label={isMuted ? 'Unmute' : 'Mute'}
           title={volumeButtonTitle}
@@ -316,13 +320,15 @@
           value={displayedVolume}
           onValueChange={handleVolumeChange}
           onValueCommit={handleVolumeCommit}
-          disabled={!supportsVolume}
+          disabled={!canControlVolume}
           min={0}
           step={1}
           max={100}
           class={[
             'relative flex w-full touch-none select-none items-center group/volume',
-            supportsVolume ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed',
+            canControlVolume
+              ? 'cursor-pointer'
+              : 'opacity-40 cursor-not-allowed',
           ]}
           aria-label="Volume slider"
         >
@@ -334,7 +340,7 @@
           <Slider.Thumb
             index={0}
             aria-label="Volume thumb"
-            disabled={!supportsVolume}
+            disabled={!canControlVolume}
             class={[
               'block size-2 bg-background shadow-sm cursor-pointer rounded-full',
               'dark:bg-white dark:shadow-black/30',
