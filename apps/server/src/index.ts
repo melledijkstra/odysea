@@ -1,9 +1,8 @@
-import dotenv from 'dotenv'
+import './env.ts'
 import { Logger, parsePort } from '@melledijkstra/toolbox'
 import { createApp } from './app.ts'
+import { DEFAULT_PORT, resolveHost } from './config.ts'
 import { db } from './db.ts'
-
-dotenv.config()
 
 const logger = new Logger('server')
 const envOrigins = (process.env.CORS_ORIGIN ?? '')
@@ -14,8 +13,9 @@ const app = createApp(db, {
   logger,
   corsOrigins: envOrigins.length > 0 ? envOrigins : undefined,
 })
-const port = parsePort(process.env.PORT, 3000)
+const host = resolveHost(process.env)
+const port = parsePort(process.env.PORT, DEFAULT_PORT)
 
-app.listen(port, () => {
-  logger.log(`Odysea Server running on port ${port}`)
+app.listen(port, host, () => {
+  logger.log(`Odysea Server running on http://${host}:${port}`)
 })
