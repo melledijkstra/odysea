@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import './src/env.ts'
 import type { Knex } from 'knex'
 import { ensureDatabaseDir, resolveDatabasePath } from './src/config.ts'
 

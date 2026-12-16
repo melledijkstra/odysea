@@ -19,7 +19,7 @@ pnpm --filter @odysea/server migrate
 
 ## Configuration
 
-Copy `.env.example` to `.env` (or place `.env` at the repo root when running under `webapp@odysea.service`):
+Copy `.env.example` to `apps/server/.env` or to the repo root `.env` (both `start.sh` and `pnpm --filter @odysea/server migrate` load `apps/server/.env` first and fall back to the repo-root `.env`, without overriding existing environment variables such as those injected by `webapp@odysea.service`):
 
 | Variable        | Default                                               | Description                                                                    |
 | --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -28,6 +28,8 @@ Copy `.env.example` to `.env` (or place `.env` at the repo root when running und
 | `DATA_DIR`      | `~/data/odysea`                                       | Directory where `odysea.db` is stored (matches `raspberrypi` backup defaults). |
 | `DATABASE_PATH` | `<DATA_DIR>/odysea.db`                                | Explicit SQLite file path override (takes precedence over `DATA_DIR`).         |
 | `CORS_ORIGIN`   | `chrome-extension://kaeibbjbbioodhkpgclmhdhnoggcikhi` | Comma-separated list of allowed CORS origins.                                  |
+
+> **Upgrading from an existing `apps/server/odysea.db`:** The default database location moved from `apps/server/odysea.db` to `~/data/odysea/odysea.db`. Before running `migrate` or starting the upgraded server, either move your existing database (`mkdir -p ~/data/odysea && mv apps/server/odysea.db ~/data/odysea/odysea.db`) or set `DATABASE_PATH=./odysea.db` in `.env` to keep using the previous location.
 
 ## Running on Raspberry Pi (`webapp@.service`)
 

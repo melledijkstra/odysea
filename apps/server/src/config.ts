@@ -10,7 +10,7 @@ export const DEFAULT_DB_FILENAME = 'odysea.db'
 
 /**
  * Resolves the SQLite database path with the following precedence:
- * 1. `DATABASE_PATH` (explicit file path or `:memory:`)
+ * 1. `DATABASE_PATH` (explicit file path; `:memory:` is rejected)
  * 2. `DATA_DIR` (`<DATA_DIR>/odysea.db`, injected by raspberrypi `webapp@.service`)
  * 3. `~/data/odysea/odysea.db` (default compatible with raspberrypi weekly backups)
  */
@@ -21,7 +21,9 @@ export function resolveDatabasePath(
   const explicitPath = nonEmptyString(env['DATABASE_PATH'])
   if (explicitPath) {
     if (explicitPath === ':memory:') {
-      return ':memory:'
+      throw new Error(
+        'DATABASE_PATH=":memory:" is not supported for server runtime or migrations; specify a file path instead.'
+      )
     }
     return path.resolve(expandHomePath(explicitPath, homeDir))
   }
@@ -39,8 +41,5 @@ export function resolveHost(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 export function ensureDatabaseDir(dbPath: string): void {
-  if (dbPath === ':memory:') {
-    return
-  }
   fs.mkdirSync(path.dirname(dbPath), { recursive: true })
 }

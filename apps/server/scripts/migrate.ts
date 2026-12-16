@@ -1,2 +1,2 @@
-import 'dotenv/config'
+import '../src/env.ts'
 import 'knex/bin/cli.js'

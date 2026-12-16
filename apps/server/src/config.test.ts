@@ -37,10 +37,10 @@ describe('server config', () => {
       ).toBe(path.join(homeDir, 'dbs', 'custom.sqlite'))
     })
 
-    it('preserves :memory: for DATABASE_PATH', () => {
-      expect(resolveDatabasePath({ DATABASE_PATH: ':memory:' }, homeDir)).toBe(
-        ':memory:'
-      )
+    it('rejects :memory: for DATABASE_PATH', () => {
+      expect(() =>
+        resolveDatabasePath({ DATABASE_PATH: ':memory:' }, homeDir)
+      ).toThrow(/not supported/)
     })
 
     it('ignores blank environment values', () => {

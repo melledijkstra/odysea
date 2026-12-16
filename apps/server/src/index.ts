@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import './env.ts'
 import { Logger, parsePort } from '@melledijkstra/toolbox'
 import { createApp } from './app.ts'
 import { DEFAULT_PORT, resolveHost } from './config.ts'
