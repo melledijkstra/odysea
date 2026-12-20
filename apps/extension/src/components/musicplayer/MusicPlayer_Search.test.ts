@@ -42,9 +42,9 @@ describe('MusicPlayer search interactions', () => {
 
     input?.focus()
     flushSync()
-    expect(target.querySelector('[role="listbox"]')?.textContent).toContain(
-      'Searching'
-    )
+    expect(
+      document.body.querySelector('[role="listbox"]')?.textContent
+    ).toContain('Searching')
 
     if (input) {
       input.value = 'chill'
@@ -71,9 +71,9 @@ describe('MusicPlayer search interactions', () => {
 
     emptyInput?.focus()
     flushSync()
-    expect(target.querySelector('[role="listbox"]')?.textContent).toContain(
-      'No tracks or playlists found'
-    )
+    expect(
+      document.body.querySelector('[role="listbox"]')?.textContent
+    ).toContain('No tracks or playlists found')
 
     unmountEmpty()
   })
@@ -96,7 +96,7 @@ describe('MusicPlayer search interactions', () => {
     flushSync()
 
     const options = Array.from(
-      target.querySelectorAll<HTMLElement>('[role="option"]')
+      document.body.querySelectorAll<HTMLElement>('[role="option"]')
     )
     expect(options).toHaveLength(2)
 
@@ -114,19 +114,19 @@ describe('MusicPlayer search interactions', () => {
     options[0].click()
     flushSync()
     expect(onSelectTrack).toHaveBeenCalledWith(trackResult)
-    expect(target.querySelector('[role="listbox"]')).toBeNull()
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull()
 
     // Reopen and select playlist -> opens it and closes dropdown
     input?.blur()
     input?.focus()
     flushSync()
     const reopenedOptions = Array.from(
-      target.querySelectorAll<HTMLElement>('[role="option"]')
+      document.body.querySelectorAll<HTMLElement>('[role="option"]')
     )
     reopenedOptions[1].click()
     flushSync()
     expect(onSelectPlaylist).toHaveBeenCalledWith(playlistResult)
-    expect(target.querySelector('[role="listbox"]')).toBeNull()
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull()
 
     unmount()
   })

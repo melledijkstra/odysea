@@ -5,10 +5,26 @@ import {
   type DummyTrackItem,
 } from '../fixtures/search-bar.ts'
 import SearchBar from './SearchBar.svelte'
-import type { SearchBarItemSnippetProps } from './search-bar.ts'
+import type {
+  SearchBarItem,
+  SearchBarItemSnippetProps,
+  SearchBarProps,
+} from './search-bar.ts'
 
 describe('SearchBar', () => {
   let target: HTMLDivElement
+  const mounted: Record<string, unknown>[] = []
+
+  function mountSearchBar<T = SearchBarItem>(props: SearchBarProps<T> = {}) {
+    const instance = mount(SearchBar<T>, { target, props })
+    mounted.push(instance)
+    flushSync()
+    return instance
+  }
+
+  function getListbox() {
+    return document.body.querySelector('[role="listbox"]')
+  }
 
   beforeEach(() => {
     target = document.createElement('div')
@@ -16,7 +32,14 @@ describe('SearchBar', () => {
   })
 
   afterEach(() => {
+    while (mounted.length > 0) {
+      const instance = mounted.pop()
+      if (instance) {
+        unmount(instance)
+      }
+    }
     target.remove()
+    vi.useRealTimers()
   })
 
   describe('basic input, icon, and submit', () => {
@@ -234,12 +257,13 @@ describe('SearchBar', () => {
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
 
-      const listbox = target.querySelector('[role="listbox"]')
+      const listbox = document.body.querySelector('[role="listbox"]')
       expect(listbox).not.toBeNull()
+      expect(target.querySelector('[role="listbox"]')).toBeNull()
       expect(input.getAttribute('aria-expanded')).toBe('true')
       expect(input.getAttribute('aria-controls')).toBe(listbox?.id)
 
-      const options = target.querySelectorAll('[role="option"]')
+      const options = document.body.querySelectorAll('[role="option"]')
       expect(options).toHaveLength(3)
       expect(options[0]?.textContent).toContain('Northern Lights')
       expect(options[0]?.textContent).toContain('Ambient playlist')
@@ -276,7 +300,7 @@ describe('SearchBar', () => {
       expect(onselect).toHaveBeenCalledTimes(1)
       expect(onselect).toHaveBeenCalledWith(searchItemsFixture[0])
       expect(onsubmit).not.toHaveBeenCalled()
-      expect(target.querySelector('[role="listbox"]')).toBeNull()
+      expect(document.body.querySelector('[role="listbox"]')).toBeNull()
       expect(input.getAttribute('aria-expanded')).toBe('false')
 
       unmount(component)
@@ -298,14 +322,14 @@ describe('SearchBar', () => {
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
 
-      expect(target.querySelector('[role="listbox"]')).not.toBeNull()
+      expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
 
       // First Escape closes dropdown without clearing input
       input.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
       )
       flushSync()
-      expect(target.querySelector('[role="listbox"]')).toBeNull()
+      expect(document.body.querySelector('[role="listbox"]')).toBeNull()
       expect(input.value).toBe('north')
       expect(onclear).not.toHaveBeenCalled()
 
@@ -320,27 +344,54 @@ describe('SearchBar', () => {
       unmount(component)
     })
 
-    it('closes dropdown on outside click', () => {
-      const component = mount(SearchBar, {
-        target,
-        props: {
-          items: searchItemsFixture,
-        },
+    it('closes dropdown on outside click while staying open on anchor clicks', () => {
+      vi.useFakeTimers()
+
+      const dispatchPointerDown = (el: EventTarget) => {
+        el.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            bubbles: true,
+            clientX: 500,
+            clientY: 500,
+          })
+        )
+        vi.advanceTimersByTime(20)
+        flushSync()
+      }
+
+      mountSearchBar({
+        items: searchItemsFixture,
       })
-      flushSync()
 
       const input = target.querySelector<HTMLInputElement>('input')!
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
-      expect(target.querySelector('[role="listbox"]')).not.toBeNull()
+      expect(getListbox()).not.toBeNull()
 
-      document.body.dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true })
+      // Pointerdown inside the search bar anchor keeps dropdown open
+      dispatchPointerDown(input)
+      expect(getListbox()).not.toBeNull()
+
+      // Pointerdown outside closes dropdown via bits-ui DismissibleLayer
+      dispatchPointerDown(document.body)
+      expect(getListbox()).toBeNull()
+    })
+
+    it('closes dropdown when Escape is pressed outside the input via bits-ui EscapeLayer', () => {
+      mountSearchBar({
+        items: searchItemsFixture,
+      })
+
+      const input = target.querySelector<HTMLInputElement>('input')!
+      input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
+      flushSync()
+      expect(getListbox()).not.toBeNull()
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
       )
       flushSync()
-      expect(target.querySelector('[role="listbox"]')).toBeNull()
-
-      unmount(component)
+      expect(getListbox()).toBeNull()
     })
 
     it('renders loading spinner and loading state when loading is true', () => {
@@ -359,7 +410,9 @@ describe('SearchBar', () => {
       flushSync()
 
       expect(target.querySelector('.animate-spin')).not.toBeNull()
-      expect(target.textContent).toContain('Searching...')
+      expect(
+        document.body.querySelector('[role="listbox"]')?.textContent
+      ).toContain('Searching...')
 
       unmount(component)
     })
@@ -379,7 +432,9 @@ describe('SearchBar', () => {
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
 
-      expect(target.textContent).toContain('No matching tracks')
+      expect(
+        document.body.querySelector('[role="listbox"]')?.textContent
+      ).toContain('No matching tracks')
 
       unmount(component)
     })
@@ -411,14 +466,15 @@ describe('SearchBar', () => {
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
 
-      const customRows = target.querySelectorAll('.custom-track')
+      const customRows = document.body.querySelectorAll('.custom-track')
       expect(customRows).toHaveLength(3)
       expect(customRows[0]?.textContent).toContain('Solar Echoes')
       expect(customRows[0]?.textContent).toContain('The Placeholder Band')
       expect(customRows[0]?.textContent).toContain('3:42')
 
       // Click second option
-      const options = target.querySelectorAll<HTMLElement>('[role="option"]')
+      const options =
+        document.body.querySelectorAll<HTMLElement>('[role="option"]')
       options[1]?.click()
       flushSync()
 
@@ -474,12 +530,13 @@ describe('SearchBar', () => {
       input.dispatchEvent(new FocusEvent('focus', { bubbles: true }))
       flushSync()
 
-      const options = target.querySelectorAll<HTMLElement>('[role="option"]')
+      const options =
+        document.body.querySelectorAll<HTMLElement>('[role="option"]')
       options[0]?.click()
       flushSync()
 
       expect(onselect).toHaveBeenCalledWith(searchItemsFixture[0])
-      expect(target.querySelector('[role="listbox"]')).not.toBeNull()
+      expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
 
       unmount(component)
     })
