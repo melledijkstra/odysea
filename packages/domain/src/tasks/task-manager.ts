@@ -1,4 +1,4 @@
-import { getErrorMessage } from '@melledijkstra/toolbox'
+import { getErrorMessage, Logger } from '@melledijkstra/toolbox'
 import { ProviderReadCache, type TaskCacheOptions } from './cache'
 import {
   TaskCapabilityError,
@@ -8,8 +8,10 @@ import {
   TaskValidationError,
 } from './errors'
 import { compareTasks, matchesFilter, needsCompletedTasks } from './query'
-import { parseScopedId } from './scoped-id'
+import { assertValidProviderId, parseScopedId } from './scoped-id'
 import type {
+  AggregatedResult,
+  CollectionQueryFilter,
   CreateCollectionInput,
   CreateTaskInput,
   ProviderCreateTaskInput,
@@ -25,28 +27,10 @@ import type {
 } from './types'
 import {
   assertCollectionsCrudSupported,
+  assertHardDeleteSupported,
   assertTaskFieldsSupported,
-  assertTitle,
+  assertTitleNotBlank,
 } from './validation'
-
-export type ProviderFailure = {
-  provider: TaskProviderId
-  error: TaskDomainError
-}
-
-/**
- * Result of a cross-provider read. Failing (e.g. unauthenticated) providers
- * are reported in `failures` instead of failing the whole read.
- */
-export type AggregatedResult<T> = {
-  items: T[]
-  failures: ProviderFailure[]
-}
-
-export type CollectionQueryFilter = {
-  /** Only query these providers (defaults to every registered provider) */
-  providers?: TaskProviderId[]
-}
 
 export type TaskManagerOptions = {
   /**
@@ -64,17 +48,14 @@ export type TaskManagerOptions = {
 export class TaskManager {
   private readonly providers = new Map<TaskProviderId, TaskProvider>()
   private readonly cache: ProviderReadCache
+  private readonly logger = new Logger('TaskManager')
 
   constructor(options: TaskManagerOptions = {}) {
     this.cache = new ProviderReadCache(options.cache)
   }
 
   registerProvider(provider: TaskProvider): void {
-    if (!provider.id || provider.id.includes(':')) {
-      throw new TaskValidationError(
-        `Invalid provider id "${provider.id}": must be non-empty and must not contain ":"`
-      )
-    }
+    assertValidProviderId(provider.id)
     if (this.providers.has(provider.id)) {
       throw new TaskValidationError(
         `Provider "${provider.id}" is already registered`,
@@ -150,7 +131,7 @@ export class TaskManager {
   async createTask(input: CreateTaskInput): Promise<Task> {
     const { collectionId, parentId, ...fields } = input
     const { provider: providerId } = parseScopedId(collectionId)
-    assertTitle(fields.title, providerId)
+    assertTitleNotBlank(fields.title, providerId)
     const provider = this.requireProvider(providerId)
     assertTaskFieldsSupported(provider, { ...fields, parentId })
 
@@ -188,7 +169,7 @@ export class TaskManager {
    */
   async updateTask(taskId: string, input: UpdateTaskInput): Promise<Task> {
     const { provider, externalId } = this.resolve(taskId)
-    assertTitle(input.title, provider.id)
+    assertTitleNotBlank(input.title, provider.id)
     assertTaskFieldsSupported(provider, input)
     return this.mutate(provider, () => provider.updateTask(externalId, input))
   }
@@ -200,12 +181,7 @@ export class TaskManager {
    */
   async deleteTask(taskId: string): Promise<void> {
     const { provider, externalId } = this.resolve(taskId)
-    if (!provider.capabilities.supportsHardDelete) {
-      throw new TaskCapabilityError(
-        `Provider "${provider.id}" does not support deleting tasks`,
-        { provider: provider.id }
-      )
-    }
+    assertHardDeleteSupported(provider)
     return this.mutate(provider, () => provider.deleteTask(externalId))
   }
 
@@ -215,7 +191,7 @@ export class TaskManager {
     input: CreateCollectionInput
   ): Promise<TaskCollection> {
     const provider = this.requireProvider(providerId)
-    assertTitle(input.title, provider.id)
+    assertTitleNotBlank(input.title, provider.id)
     assertCollectionMethod(provider, 'createCollection')
     return this.mutate(provider, () => provider.createCollection(input))
   }
@@ -226,7 +202,7 @@ export class TaskManager {
     input: UpdateCollectionInput
   ): Promise<TaskCollection> {
     const { provider, externalId } = this.resolve(collectionId)
-    assertTitle(input.title, provider.id)
+    assertTitleNotBlank(input.title, provider.id)
     assertCollectionMethod(provider, 'updateCollection')
     return this.mutate(provider, () =>
       provider.updateCollection(externalId, input)
@@ -301,7 +277,22 @@ export class TaskManager {
     } catch (error) {
       throw toDomainError(error, provider.id)
     } finally {
-      await this.cache.invalidate(provider.id)
+      await this.invalidateAfterWrite(provider.id)
+    }
+  }
+
+  /**
+   * Best-effort invalidation: a storage failure must neither mask the write's
+   * own error nor fail a successful write. Stale entries still expire by TTL.
+   */
+  private async invalidateAfterWrite(provider: TaskProviderId): Promise<void> {
+    try {
+      await this.cache.invalidate(provider)
+    } catch (error) {
+      this.logger.warn(
+        `Failed to invalidate cached reads of "${provider}"; they expire after the TTL`,
+        error
+      )
     }
   }
 

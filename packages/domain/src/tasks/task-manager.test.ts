@@ -8,6 +8,7 @@ import {
   TaskValidationError,
   type CreateTaskInput,
   type TaskDomainError,
+  type TaskManagerOptions,
   type TaskQueryFilter,
   type UpdateTaskInput,
 } from '.'
@@ -22,11 +23,11 @@ type ErrorClass = abstract new (...args: never[]) => TaskDomainError
 
 const GITHUB_REPO = 'github:repo/octo-org/example-repo'
 
-function setup() {
+function setup(options?: TaskManagerOptions) {
   const odysea = createOdyseaProvider()
   const google = createGoogleProvider()
   const github = createGithubProvider()
-  const manager = new TaskManager()
+  const manager = new TaskManager(options)
   manager.registerProvider(odysea)
   manager.registerProvider(google)
   manager.registerProvider(github)
@@ -153,6 +154,15 @@ describe('TaskManager', () => {
 
       expect(ids(result.items)).toContain('odysea:3')
       expect(result.items).toHaveLength(7)
+    })
+
+    it('treats an empty statuses list as no status filter', async () => {
+      const { manager } = setup()
+
+      const result = await manager.listTasks({ statuses: [] })
+
+      expect(result.items).toHaveLength(6)
+      expect(ids(result.items)).not.toContain('odysea:3')
     })
 
     it.each<[string, TaskQueryFilter, string[]]>([
@@ -476,20 +486,14 @@ describe('TaskManager', () => {
     const TTL_MS = 60_000
 
     function setupCached() {
-      const odysea = createOdyseaProvider()
-      const google = createGoogleProvider()
-      const manager = new TaskManager({
-        cache: { storage: new MemoryCache(), ttlMs: TTL_MS },
-      })
-      manager.registerProvider(odysea)
-      manager.registerProvider(google)
+      const storage = new MemoryCache()
+      const context = setup({ cache: { storage, ttlMs: TTL_MS } })
       return {
-        manager,
-        odysea,
-        google,
-        odyseaTasks: vi.spyOn(odysea, 'listTasks'),
-        googleTasks: vi.spyOn(google, 'listTasks'),
-        odyseaCollections: vi.spyOn(odysea, 'listCollections'),
+        ...context,
+        storage,
+        odyseaTasks: vi.spyOn(context.odysea, 'listTasks'),
+        googleTasks: vi.spyOn(context.google, 'listTasks'),
+        odyseaCollections: vi.spyOn(context.odysea, 'listCollections'),
       }
     }
 
@@ -574,6 +578,16 @@ describe('TaskManager', () => {
 
       expect(odyseaTasks).toHaveBeenCalledTimes(3)
       expect(googleTasks).toHaveBeenCalledTimes(2)
+    })
+
+    it('still completes a write when cache invalidation fails', async () => {
+      const { manager, storage } = setupCached()
+      vi.spyOn(storage, 'keys').mockRejectedValue(new Error('storage offline'))
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      const task = await manager.updateTask('odysea:1', { status: 'done' })
+
+      expect(task.status).toBe('done')
     })
   })
 })

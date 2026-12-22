@@ -1,4 +1,5 @@
 import { TaskNotFoundError } from '../errors'
+import { isCompletedStatus } from '../query'
 import { formatScopedId } from '../scoped-id'
 import type {
   CreateCollectionInput,
@@ -43,8 +44,6 @@ export type FakeTaskProviderOptions = {
   tasks?: Task[]
 }
 
-const COMPLETED_STATUSES = new Set(['done', 'cancelled'])
-
 /**
  * In-memory `TaskProvider` for tests. Set `failure` to make every call reject,
  * simulating an unauthenticated or unreachable provider.
@@ -79,7 +78,7 @@ export class FakeTaskProvider implements TaskProvider {
       this.tasks.filter(
         (task) =>
           (collectionId === undefined || task.collectionId === collectionId) &&
-          (query.includeCompleted || !COMPLETED_STATUSES.has(task.status))
+          (query.includeCompleted || !isCompletedStatus(task.status))
       )
     )
   }

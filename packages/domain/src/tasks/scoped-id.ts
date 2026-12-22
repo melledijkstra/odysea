@@ -9,6 +9,18 @@ export type ScopedId = {
 }
 
 /**
+ * @throws {TaskValidationError} when the provider id is empty or contains a
+ * `:`, which would make scoped IDs ambiguous
+ */
+export function assertValidProviderId(provider: TaskProviderId): void {
+  if (!provider || provider.includes(SEPARATOR)) {
+    throw new TaskValidationError(
+      `Invalid provider id "${provider}": must be non-empty and must not contain "${SEPARATOR}"`
+    )
+  }
+}
+
+/**
  * Builds a scoped ID (`<provider>:<externalId>`) that uniquely identifies a
  * task or collection across providers, e.g. `github:owner/repo#42`.
  *
@@ -19,11 +31,7 @@ export function formatScopedId(
   provider: TaskProviderId,
   externalId: string
 ): string {
-  if (!provider || provider.includes(SEPARATOR)) {
-    throw new TaskValidationError(
-      `Invalid provider id "${provider}": must be non-empty and must not contain "${SEPARATOR}"`
-    )
-  }
+  assertValidProviderId(provider)
   if (!externalId) {
     throw new TaskValidationError(
       `Cannot build a scoped id for provider "${provider}" without an external id`,

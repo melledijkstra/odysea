@@ -1,19 +1,19 @@
 import { TaskCapabilityError, TaskValidationError } from './errors'
-import type {
-  TaskProvider,
-  TaskPriority,
-  TaskProviderId,
-  TaskStatus,
-} from './types'
+import type { TaskProvider, TaskProviderId, UpdateTaskInput } from './types'
 
 /** Task fields a mutation wants to set (`null` clears, which still needs support) */
-export type RequestedTaskFields = {
-  status?: TaskStatus
-  description?: string | null
-  priority?: TaskPriority | null
-  dueAt?: string | null
-  tags?: string[]
+export type RequestedTaskFields = Omit<UpdateTaskInput, 'title'> & {
   parentId?: string
+}
+
+function unsupported(
+  provider: TaskProvider,
+  what: string
+): TaskCapabilityError {
+  return new TaskCapabilityError(
+    `Provider "${provider.id}" does not support ${what}`,
+    { provider: provider.id }
+  )
 }
 
 /**
@@ -26,19 +26,16 @@ export function assertTaskFieldsSupported(
   provider: TaskProvider,
   fields: RequestedTaskFields
 ): void {
-  const { capabilities, id } = provider
+  const { capabilities } = provider
 
   if (
     fields.status !== undefined &&
     !capabilities.supportedStatuses.includes(fields.status)
   ) {
-    throw new TaskCapabilityError(
-      `Provider "${id}" does not support status "${fields.status}"`,
-      { provider: id }
-    )
+    throw unsupported(provider, `status "${fields.status}"`)
   }
 
-  const unsupported = [
+  const missing = [
     fields.description !== undefined &&
       !capabilities.supportsDescription &&
       'description',
@@ -55,26 +52,32 @@ export function assertTaskFieldsSupported(
       'subtasks',
   ].filter((field): field is string => typeof field === 'string')
 
-  if (unsupported.length > 0) {
-    throw new TaskCapabilityError(
-      `Provider "${id}" does not support: ${unsupported.join(', ')}`,
-      { provider: id }
-    )
+  if (missing.length > 0) {
+    throw unsupported(provider, missing.join(', '))
+  }
+}
+
+/** @throws {TaskCapabilityError} when the provider cannot permanently delete tasks */
+export function assertHardDeleteSupported(provider: TaskProvider): void {
+  if (!provider.capabilities.supportsHardDelete) {
+    throw unsupported(provider, 'deleting tasks')
   }
 }
 
 /** @throws {TaskCapabilityError} when the provider cannot manage collections */
 export function assertCollectionsCrudSupported(provider: TaskProvider): void {
   if (!provider.capabilities.supportsCollectionsCrud) {
-    throw new TaskCapabilityError(
-      `Provider "${provider.id}" does not support managing collections`,
-      { provider: provider.id }
-    )
+    throw unsupported(provider, 'managing collections')
   }
 }
 
-/** @throws {TaskValidationError} when the title is missing or blank */
-export function assertTitle(
+/**
+ * Validates a title that is being set. `undefined` (title left untouched in an
+ * update) passes.
+ *
+ * @throws {TaskValidationError} when the title is empty or whitespace only
+ */
+export function assertTitleNotBlank(
   title: string | undefined,
   provider: TaskProviderId
 ): void {

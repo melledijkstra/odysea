@@ -6,6 +6,8 @@
  * JSON-serialisable (e.g. when cached in `localStorage` via `IStorage`).
  */
 
+import type { TaskDomainError } from './errors'
+
 /**
  * Identifier of a task provider. Used as the prefix of every scoped ID
  * (`<provider>:<externalId>`), so it must never contain a `:`.
@@ -137,6 +139,25 @@ export type ProviderTaskQuery = {
   collectionExternalId?: string
   /** Whether the provider must return `done` / `cancelled` tasks */
   includeCompleted: boolean
+}
+
+export type CollectionQueryFilter = {
+  /** Only query these providers (defaults to every registered provider) */
+  providers?: TaskProviderId[]
+}
+
+export type ProviderFailure = {
+  provider: TaskProviderId
+  error: TaskDomainError
+}
+
+/**
+ * Result of a cross-provider read. Failing (e.g. unauthenticated) providers
+ * are reported in `failures` instead of failing the whole read.
+ */
+export type AggregatedResult<T> = {
+  items: T[]
+  failures: ProviderFailure[]
 }
 
 export type ProviderCreateTaskInput = Omit<
