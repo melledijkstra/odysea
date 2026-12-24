@@ -51,8 +51,8 @@ catalog:
 
   # Storybook
   storybook: ^11.0.2
-  '@storybook/svelte': ^11.0.5
-  '@storybook/svelte-vite': ^11.0.5
+  '@storybook/svelte': ^11.0.7
+  '@storybook/svelte-vite': ^11.0.7
 
   # Vite Plugins
   '@sveltejs/vite-plugin-svelte': ^7.3.3
