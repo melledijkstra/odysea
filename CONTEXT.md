@@ -25,6 +25,7 @@ Shared libraries published/consumed under the `@melledijkstra/*` scope:
   - ESLint: `eslint/base.ts`, `eslint/node.ts`, `eslint/web.ts`, `eslint/svelte.ts`
   - TypeScript: `tsconfig/base.json`, `tsconfig/node.json`
   - Prettier (`prettier/base.ts`), Vitest (`vitest/base.ts`), tsdown (`tsdown/base.ts`), Svelte (`svelte/svelte.config.ts`), and Storybook (`storybook/preview.ts`)
+- **`domain`** (`@melledijkstra/domain`): Browser- and Node-safe domain logic modules, exporting `@melledijkstra/domain/tasks` (canonical `Task` and `TaskCollection` models, scoped ID routing, typed `TaskDomainError` hierarchy, capability validation, optional `IStorage` TTL caching, and the `TaskManager` orchestrator).
 - **`extension`** (`@melledijkstra/extension`): Reusable browser extension utilities (navigation, tabs, messaging, auth flow handler, storage) and a `@melledijkstra/extension/testing` subpath (`createWebExtensionMock`) for Vitest mocks.
 - **`storage`** (`@melledijkstra/storage`): Storage and repository abstractions (`MemoryStorage`, `LocalStorage`, `WebCacheStorage`) plus a Node-specific `@melledijkstra/storage/node` subpath (`FileStorage`).
 - **`toolbox`** (`@melledijkstra/toolbox`): General utility functions (browser, date, error helpers such as `getErrorMessage`, `Logger`, `parsePort`, string helpers such as `slugify` and `capitalize`, timer/time utilities, weather helpers) plus a Node-specific `@melledijkstra/toolbox/node` subpath (XDG/path helpers).
