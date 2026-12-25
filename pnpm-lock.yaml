@@ -725,6 +725,25 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
+  packages/domain:
+    dependencies:
+      '@melledijkstra/storage':
+        specifier: workspace:*
+        version: link:../storage
+      '@melledijkstra/toolbox':
+        specifier: workspace:*
+        version: link:../toolbox
+    devDependencies:
+      '@melledijkstra/config':
+        specifier: workspace:*
+        version: link:../config
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   packages/extension:
     dependencies:
       '@melledijkstra/auth':
