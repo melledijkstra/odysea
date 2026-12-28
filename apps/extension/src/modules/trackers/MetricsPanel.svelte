@@ -105,7 +105,7 @@
       <div class="grid grid-cols-2 gap-3 mb-6">
         <button
           onclick={() => showForm('countdown')}
-          class="flex flex-col items-center justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10 group"
+          class="flex flex-col items-center justify-center p-3 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-colors border border-black/10 dark:border-white/10 group"
         >
           <Icon
             path={mdiCalendarClock}
@@ -118,7 +118,7 @@
         </button>
         <button
           onclick={() => showForm('worldclock')}
-          class="flex flex-col items-center justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10 group"
+          class="flex flex-col items-center justify-center p-3 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-colors border border-black/10 dark:border-white/10 group"
         >
           <Icon
             path={mdiClockOutline}
@@ -131,7 +131,7 @@
         </button>
         <button
           onclick={() => showForm('counter')}
-          class="flex flex-col items-center justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors border border-white/10 group"
+          class="flex flex-col items-center justify-center p-3 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-colors border border-black/10 dark:border-white/10 group"
         >
           <Icon
             path={mdiNumeric}
@@ -145,8 +145,10 @@
         <button
           onclick={toggleSleepTracker}
           class={[
-            'flex flex-col items-center justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors border group',
-            trackers.sleepEnabled ? 'border-primary' : 'border-white/10',
+            'flex flex-col items-center justify-center p-3 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-colors border group',
+            trackers.sleepEnabled
+              ? 'border-primary'
+              : 'border-black/10 dark:border-white/10',
           ]}
         >
           <Icon
@@ -161,8 +163,10 @@
         <button
           onclick={toggleGmailTracker}
           class={[
-            'flex flex-col items-center justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors border group',
-            trackers.gmailEnabled ? 'border-primary' : 'border-white/10',
+            'flex flex-col items-center justify-center p-3 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-colors border group',
+            trackers.gmailEnabled
+              ? 'border-primary'
+              : 'border-black/10 dark:border-white/10',
           ]}
         >
           <img
@@ -177,9 +181,11 @@
       </div>
 
       {#if items.length > 0}
-        <div class="space-y-2 mt-4 pt-4 border-t border-white/10">
+        <div
+          class="space-y-2 mt-4 pt-4 border-t border-black/10 dark:border-white/10"
+        >
           <p
-            class="text-xs font-semibold uppercase tracking-wider text-white/40 mb-2"
+            class="text-xs font-semibold uppercase tracking-wider text-black/50 dark:text-white/40 mb-2"
           >
             Active Metrics
           </p>
@@ -191,10 +197,10 @@
           >
             {#each items as item (item.id)}
               <div
-                class="flex flex-row items-center justify-between gap-3 p-2 rounded-lg bg-white/5 hover:bg-white/10 focus-within:bg-white/10 transition-colors group/item"
+                class="flex flex-row items-center justify-between gap-3 p-2 rounded-lg bg-black/5 hover:bg-black/10 focus-within:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10 transition-colors group/item"
               >
                 <div
-                  class="cursor-grab active:cursor-grabbing text-white/40 hover:text-white"
+                  class="cursor-grab active:cursor-grabbing text-black/40 hover:text-black dark:text-white/40 dark:hover:text-white"
                 >
                   <Icon path={mdiDrag} size={20} />
                 </div>
